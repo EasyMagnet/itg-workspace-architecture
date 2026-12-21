@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITG WorkSpace 架構 ADR</title>
+<meta name="claude:search" content="ITG WorkSpace 的系統架構圖與架構決策紀錄（ADR），畫在一張可以自由縮放、拖曳的白板上。拉遠看整體：Teams、服務主機（中台）、模型、公司系統；拉近依序看到子系統、模組與細節（參數、資料表、權限規則）。右側是 30 張決策卡，每張寫背景、決定、理由與影響，可以跟架構元件互相跳轉。像 Miro 白板的架構總覽。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&family=Noto+Sans+TC:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ebf4);--mute:light-dark(#545b6e,#9aa3b8);
+--co:light-dark(#1240e0,#7b96ff);--coi:light-dark(#ffffff,#0a0d18);--zone:light-dark(#eef2ff,#10172e);
+--card:light-dark(#ffffff,#141b31);--card2:light-dark(#f7f9ff,#18203a);--line:light-dark(#c3cdee,#2b375c);
+--dot:light-dark(#d6dcec,#1d2643);--acc:light-dark(#c2410c,#ff9a66);--next:light-dark(#7a8090,#7d869c);
+--hl:light-dark(#ffe9a8,#4a3c12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button{font:inherit;color:inherit}
+.top{background:#1240e0;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:52px}
+.top h1{font:600 18px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;margin:0;flex:1}
+.top small{opacity:.85;font-size:13px}
+.top button{background:#ffffff22;border:1px solid #ffffff55;border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;color:#fff}
+.top button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;position:relative}
+body.np .main{grid-template-columns:0 minmax(0,1fr)}
+.side{border-right:1px solid var(--line);overflow:auto;padding:12px;background:var(--bg);min-height:0}
+body.np .side{display:none}
+.side input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.side input:focus-visible{outline:2px solid var(--co)}
+.side h2{font:600 13px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--mute);margin:16px 4px 6px}
+.side ul{list-style:none;margin:0;padding:0}
+.side li button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:7px 8px;cursor:pointer;min-height:36px}
+.side li button:hover,.side li button:focus-visible{background:var(--zone);outline:none}
+.side li.l2 button{padding-left:20px}.side li.l3 button{padding-left:34px;color:var(--mute)}
+.side li .n{font:600 12px/1 "Space Grotesk",sans-serif;color:var(--co);flex:none;width:46px}
+.side li .t{flex:1}
+.side .st{font-size:11px;padding:1px 6px}
+.side .empty{color:var(--mute);padding:8px}
+#vp{position:relative;overflow:hidden;touch-action:none;cursor:default;
+background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,transparent 1.5px);background-size:40px 40px}
+#vp.grab{cursor:grabbing}
+/* 完成度 */
+:root{--pg0:light-dark(#9aa1b2,#5d6680);--pg1:light-dark(#c2410c,#ff9a66);--pg2:light-dark(#1240e0,#7b96ff);--pg3:light-dark(#15803d,#4ade80);--pgt:light-dark(#e3e8f5,#252f50)}
+.pg{display:flex;align-items:center;gap:.5em;font:700 22px/1 Inter,"Noto Sans TC",sans-serif;color:var(--pc);flex-basis:100%;margin-top:12px}
+.pg .pgb{flex:1 1 auto;height:10px;border-radius:999px;background:var(--pgt);overflow:hidden;min-width:60px}
+.pg .pgb i{display:block;height:100%;width:var(--p);background:var(--pc);border-radius:inherit}
+.pg .lab{white-space:nowrap}
+.pg .lab small{font-weight:600;font-size:.72em;color:var(--mute);margin-left:.4em}
+.bh .pg{font-size:36px;margin-top:20px}.bh .pg .pgb{height:16px}
+.zh .pg{font-size:52px;margin-top:8px}.zh .pg .pgb{height:24px}
+.ov .pg{flex:0 0 auto;width:100%;font-size:min(calc(var(--k,1)*22px),9cqi);margin-top:.7em;max-width:none}
+.ov .pg .pgb{height:min(calc(var(--k,1)*10px),4cqi)}
+.legend.pgl .sw{display:inline-flex;align-items:center;gap:.35em}
+.legend.pgl .sw i{width:1.6em;height:.5em;border-radius:999px;background:var(--pc);display:inline-block}
+
+#vp{-webkit-user-select:none;user-select:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;font:22px/1.5 Inter,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+#edges{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
+#world.moving{will-change:transform}
+#edges path{fill:none;stroke:var(--co);stroke-width:max(5px,calc(var(--k,1)*1.6px))}
+#edges path.dash{stroke-dasharray:18 14;stroke:var(--next)}
+#edges text{font:600 clamp(30px,calc(var(--k,1)*12px),64px)/1 Inter,"Noto Sans TC",sans-serif;transition:opacity .25s;fill:var(--co);paint-order:stroke;stroke:var(--bg);stroke-width:12px;stroke-linejoin:round}
+#edges text.dash{fill:var(--mute)}
+#world.lo #edges text{opacity:0}
+#arrow path{fill:var(--co);stroke:none}#arrowd path{fill:var(--next);stroke:none}
+.col{position:absolute;left:200px;top:200px;width:6800px;display:flex;flex-direction:column;gap:200px}
+.zone{position:relative;background:var(--zone);border:4px solid var(--co);border-radius:28px;padding:72px 80px 80px}
+.zone.ghost{border-style:dashed;border-color:var(--next)}
+.zh{display:flex;align-items:baseline;gap:32px;flex-wrap:wrap;margin-bottom:48px}
+.zh h2{font:700 96px/1.05 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
+.zh p{font-size:34px;margin:0;color:var(--mute);flex-basis:100%}
+.zh .st{font-size:30px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:80px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.g7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:36px}
+.box{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:44px;position:relative}
+.box.ghost,.card.ghost{border-style:dashed;border-color:var(--next);background:transparent}
+.bh{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.bh h3{font:700 72px/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
+.bh code{font:400 24px/1 ui-monospace,Consolas,monospace;color:var(--mute)}
+.bh .st{font-size:24px}
+.bd{font-size:28px;margin:0 0 28px;max-width:62em}
+.card{background:var(--card2);border:2px solid var(--line);border-radius:14px;padding:28px 30px;position:relative}
+.ch{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ch h4{font:700 34px/1.15 "Space Grotesk","Noto Sans TC",sans-serif;margin:0;flex:1 1 auto}
+.ch code{font:400 18px/1 ui-monospace,Consolas,monospace;color:var(--mute);flex-basis:100%}
+.lv2{font-size:23px;margin:0 0 12px}
+.lv3{font-size:16px;line-height:1.55}
+.lv3 ul,.lv3 ol{margin:6px 0;padding-left:1.3em}
+.lv3 li{margin:2px 0}
+.lv3 b{font-weight:600}
+.lv3 table{border-collapse:collapse;width:100%;margin:6px 0}
+.lv3 th,.lv3 td{border-bottom:1px solid var(--line);padding:4px 8px 4px 0;text-align:left;vertical-align:top}
+.lv3 th{color:var(--mute);font-weight:600}
+.lv3 code,.lv2 code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+.cols2{columns:2;column-gap:36px}
+.lv2,.lv3,.edgeL{transition:opacity .25s}
+#world:not(.m) .lv2{opacity:.14}
+#world:not(.d) .lv3{opacity:.12}
+#world:not(.m) .lv2 *,#world:not(.d) .lv3 *{pointer-events:none}
+.st{display:inline-block;font:600 18px/1.3 Inter,"Noto Sans TC",sans-serif;border-radius:999px;padding:2px 12px;border:2px solid var(--co);white-space:nowrap}
+.st.ok{background:var(--co);color:var(--coi)}
+.st.tmp{border-color:var(--ink);color:var(--ink)}
+.st.wait{border-color:var(--acc);color:var(--acc)}
+.st.next{border-color:var(--next);color:var(--next);border-style:dashed}
+.st.old{border-color:var(--next);color:var(--next);text-decoration:line-through}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{font:600 17px/1 "Space Grotesk",Inter,sans-serif;background:var(--card);color:var(--co);border:2px solid var(--co);border-radius:8px;padding:6px 10px;cursor:pointer}
+.tag:hover,.tag:focus-visible{background:var(--co);color:var(--coi);outline:none}
+.bh .tag{font-size:22px}
+.steps .card{padding:22px}
+.steps .card::after{content:"";position:absolute;right:-30px;top:44px;border:12px solid transparent;border-left:18px solid var(--co)}
+.steps .card:last-child::after{display:none}
+.steps .who{font-size:18px;color:var(--co);font-weight:600}
+.num{font:700 44px/1 "Space Grotesk",sans-serif;color:var(--co)}
+.ov{position:absolute;inset:0;border-radius:24px;background:var(--zone);display:flex;flex-direction:column;justify-content:center;padding:6%;pointer-events:none;transition:opacity .3s;z-index:4;container-type:inline-size}
+.ov h2{font:700 min(calc(var(--k,1)*30px),12cqi)/1.08 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 .35em}
+.ov p{font-size:min(calc(var(--k,1)*17px),6.5cqi);line-height:1.35;margin:0;max-width:34em}
+.ov .st{font-size:min(calc(var(--k,1)*13px),5cqi);border-width:max(4px,calc(var(--k,1)*1.5px));padding:.1em .8em;align-self:flex-start;margin-top:.8em}
+#world:not(.lo) .ov{opacity:0}
+.flash{animation:fl 1.4s ease-out}
+@keyframes fl{0%,40%{box-shadow:0 0 0 18px var(--hl)}100%{box-shadow:0 0 0 0 transparent}}
+#intro{background:transparent;border:0;padding:0}
+#intro h2{font:700 170px/1.02 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 28px}
+#intro p{font-size:44px;margin:0 0 20px;max-width:58em}
+.legend{display:flex;gap:28px;flex-wrap:wrap;align-items:center;font-size:34px;margin-top:24px}
+.legend .st{font-size:30px}
+.legend .lb{color:var(--mute)}
+/* ADR board */
+#adrs{position:absolute;left:7300px;top:200px;width:3060px}
+.grp{grid-column:1/-1;display:flex;align-items:baseline;gap:28px;margin:40px 0 0;border-bottom:4px solid var(--co);padding-bottom:12px}
+.grp h3{font:700 64px/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0}
+.grp span{font-size:28px;color:var(--mute)}
+.adrg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px;align-items:start}
+.adr{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:26px 28px;font-size:20px;line-height:1.5;position:relative}
+.adr header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.adr .no{font:700 30px/1 "Space Grotesk",sans-serif;color:var(--co)}
+.adr time{color:var(--mute);font-size:18px;margin-left:auto}
+.adr h4{font:700 32px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;margin:14px 0 12px}
+.adr dl{margin:0;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:6px 12px}
+.adr dt{color:var(--mute);font-weight:600}
+.adr dd{margin:0}
+.adr .inf{font-size:15px;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.adr footer{margin-top:14px;font-size:18px;color:var(--mute)}
+.adr footer .tags{margin-top:6px}
+.adr.sup{opacity:.92}
+/* timeline */
+.tlr{display:grid;grid-template-columns:420px minmax(0,1fr);gap:32px;align-items:center;margin:14px 0}
+.tlr .lb{font:700 36px/1.2 "Space Grotesk","Noto Sans TC",sans-serif}
+.tlr .lb small{display:block;font:400 24px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--mute)}
+.trk{position:relative;height:96px;border-left:2px solid var(--line);border-right:2px solid var(--line)}
+.bar{position:absolute;top:8px;bottom:8px;background:var(--co);color:var(--coi);border-radius:10px;padding:8px 16px;font-size:24px;line-height:1.3;overflow:hidden}
+.bar.off{background:var(--line);color:var(--ink)}
+.bar.now{background:var(--acc);color:#fff}
+.today{position:absolute;top:-40px;bottom:-30px;width:4px;background:var(--acc)}
+.today b{position:absolute;top:-8px;left:12px;font-size:26px;color:var(--acc);white-space:nowrap}
+/* ui */
+.tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 18px #0002;z-index:5;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+.tools button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;cursor:pointer;padding:0 10px}
+.tools button:hover,.tools button:focus-visible{background:var(--zone);outline:none}
+.tools button.on{background:var(--co);color:var(--coi)}
+.tools .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+#zl{min-width:56px;text-align:center;font:600 14px/1 "Space Grotesk",sans-serif;color:var(--mute)}
+#mm{position:absolute;right:16px;bottom:16px;width:160px;opacity:.9;height:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:5;cursor:pointer}
+#mm rect{fill:var(--zone);stroke:var(--co);stroke-width:40}
+#mm rect.v{fill:var(--co);fill-opacity:.12;stroke:var(--acc);stroke-width:60}
+.hint{position:absolute;left:16px;top:12px;font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;z-index:5}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.side{position:absolute;inset:0 auto 0 0;width:min(320px,88%);z-index:8;box-shadow:4px 0 20px #0003}#mm{display:none}.hint{display:none}.tools{bottom:10px}}
+@media(prefers-reduced-motion:reduce){.lv2,.lv3,.ov{transition:none}.flash{animation:none;outline:6px solid var(--acc)}}
+</style>
+</head>
+<body>
+<header class="top">
+<button id="tg" aria-label="顯示或收起目錄">目錄</button>
+<h1>ITG WorkSpace 系統架構與決策紀錄（ADR）</h1>
+<small>公開版：已拿掉內部主機、帳號、硬體型號與姓名 · 依 2026-12-21 開發版與規劃文件整理</small>
+</header>
+<div class="main">
+<nav class="side" id="side" aria-label="目錄">
+<input id="q" type="search" placeholder="搜尋元件、決策、資料表…" autocomplete="off" aria-label="搜尋">
+<h2>架構</h2><ul id="toc"></ul>
+<h2>決策紀錄</h2><ul id="adl"></ul>
+</nav>
+<div id="vp" tabindex="0" aria-label="可縮放的架構白板：滾輪或兩指縮放，拖曳平移，雙擊框框放大">
+<div class="hint">滑鼠滾輪縮放 · 觸控板雙指平移、捏合縮放 · 拖曳平移 · 雙擊框框放大 · 按 0 看全貌</div>
+<div id="world">
+<svg id="edges" aria-hidden="true"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
+<marker id="arrowd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
+</defs><g id="eg"></g></svg>
+
+<div class="col">
+
+<!-- ===== 說明 ===== -->
+<section class="zone" id="intro">
+<h2>ITG WorkSpace 系統架構</h2>
+<p>放在 Teams 裡的公司內部 AI 工具。由上往下是一個請求經過的路徑：Teams → 服務主機（中台）→ 模型、資料庫與公司系統。右邊是每一個架構決定的紀錄（ADR）。</p>
+<p>拉近一層看子系統，再拉近看模組，最近看參數、資料表與規則。元件上的 ADR 編號可以點，決策卡上的元件也可以點回來。</p>
+<div class="legend"><span class="lb">狀態：</span><span class="st ok">可展示／已採用</span><span class="st tmp">暫時／部分示意</span><span class="st wait">等別人／待覆核／評估中</span><span class="st next">下一階段</span><span class="st old">已取代</span><span class="lb">虛線框＝之後才加入</span></div>
+<div class="legend pgl"><span class="lb">完成度：</span><span class="sw" style="--pc:var(--pg0)"><i></i>0% 未開始</span><span class="sw" style="--pc:var(--pg0)"><i></i>20% 規劃、評估中</span><span class="sw" style="--pc:var(--pg1)"><i></i>50% 開發中、部分示意、硬體已採購待上架</span><span class="sw" style="--pc:var(--pg2)"><i></i>80% 開發完成、測試通過、可展示（還沒上正式主機）</span><span class="sw" style="--pc:var(--pg3)"><i></i>100% 正式使用中</span><span class="lb">模組＝底下細節的平均，區域＝底下模組的平均。目前整體 <b id="pg-all"></b>（依 2026-12-21 進度）。</span></div>
+</section>
+
+<!-- ===== A. Teams ===== -->
+<section class="zone" id="z-teams" data-toc="使用者端 · Microsoft Teams" data-lv="1">
+<div class="ov"><h2>使用者端 · Teams</h2><p>同事只用 Teams。分頁是我們自己的網頁；身分由 Teams 登入帶入。</p></div>
+<div class="zh"><h2>使用者端 · Microsoft Teams</h2><span class="st ok">開發版可在自己的 Teams 開</span><p>電腦版、手機版。分頁由服務主機載入；正式身分是 Entra ID 權杖。App 對外名稱 ITG WorkSpace。</p></div>
+<div class="g4">
+<section class="box ghost" id="b-bot" style="grid-column:1/3" data-toc="聊天機器人與活動通知" data-lv="2">
+<div class="bh"><h3>聊天機器人 · 活動通知</h3><span class="st next">下一階段</span></div>
+<p class="bd lv2">主動推提醒、待辦、自動工作的結果，附「打開 ITG WorkSpace」按鈕。對話本身留在分頁。</p>
+<div class="lv3"><ul><li>需要 MIS 開對外 HTTPS 端點；DMZ 反向代理只開機器人收訊息的路徑</li><li>bot 把同一個答案物件轉成 Adaptive Card</li><li>「文件內容過時」通知文件維護人、更新後通知回報人，也等這條管道</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-03">ADR-03</button></div>
+</section>
+<section class="box" id="b-pkg" style="grid-column:3/5" data-toc="Teams App 套件" data-lv="2">
+<div class="bh"><h3>Teams App 套件</h3><span class="st tmp">開發版可用 · 上架待 MIS</span><code>teams-app/</code></div>
+<p class="bd lv2"><code>build.py</code> 產生 manifest 與 zip。開發版從自己電腦的 本機開發網址 載入，只有自己的 Teams 打得開。</p>
+<div class="lv3"><ul><li>正式版：<code>build.py --host &lt;主機&gt; --client-id &lt;id&gt;</code>，帶 <code>webApplicationInfo</code> 才拿得到權杖</li><li>開發憑證：<code>dev-cert.sh</code> 產生只能簽 localhost 的 CA</li><li>公司目前不開放上傳自訂 App，要請 MIS 開權限或核准</li></ul></div>
+</section>
+<section class="box" id="b-tab" style="grid-column:1/4" data-toc="ITG WorkSpace 分頁" data-lv="2">
+<div class="bh"><h3>ITG WorkSpace 分頁</h3><span class="st ok">可展示</span><code>frontend/ · React＋Fluent UI＋Teams SDK</code><button class="tag" data-go="adr-02">ADR-02</button><button class="tag" data-go="adr-03">ADR-03</button></div>
+<p class="bd lv2">常用的事點頁面就做得完，不必打字；跟對話共用同一段查詢，結果一樣。淺色／深色跟著 Teams，手機寬度可用。</p>
+<div class="g4">
+<div class="card" id="c-home" data-toc="首頁" data-lv="3"><div class="ch"><h4>首頁</h4><span class="st ok">可展示</span></div>
+<p class="lv2">依角色列常用工作、今天的提醒、最近的工作；上方大輸入框直接問。</p>
+<div class="lv3"><ul><li>角色：業務、SCM、財務、主管、客服；新增角色是加設定（<code>mock/roles.py</code>），不改程式</li><li>文件卡片只放這個人讀得到的</li><li>「今天的提醒」含配料：不夠、工廠少給、回覆沒確認、留言等回；點了直接開那一頁</li><li>要接 TT 的卡片：試用版不顯示，開發模式顯示成點不了</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-04">ADR-04</button><button class="tag" data-go="adr-28">ADR-28</button></div></div>
+<div class="card" id="c-chat" data-toc="對話" data-lv="3"><div class="ch"><h4>對話</h4><span class="st ok">可展示</span></div>
+<p class="lv2">問答 7 步的畫面。答案依 <code>kind</code> 畫，出處點了開原文。</p>
+<div class="lv3"><ul><li>種類：文件答案（結論＋條列＋[n]）、規格數值、篩選表、反問按鈕、查不到＋引導、原文段落（降級時）、一般回答</li><li>圖：beautiful-mermaid 1.1.3，本機畫 SVG、文字一律轉義，可放大</li><li>👍👎；👎 可選原因、可勾「給管理員看」</li><li>每則帶 <code>client_message_id</code>，斷線重送不重算；切走再回來還在</li><li>開發模式有「流程紀錄」：每步秒數、題型、候選段落、降級、token</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-19">ADR-19</button><button class="tag" data-go="adr-20">ADR-20</button></div></div>
+<div class="card" id="c-specs" data-toc="規格" data-lv="3"><div class="ch"><h4>規格</h4><span class="st ok">可展示</span></div>
+<p class="lv2">查料號、最多 3 顆比較、依條件找料號。不經過模型。</p>
+<div class="lv3"><ul><li>查料號：邊打邊提示，規格卡含全部參數、官網頁、規格書、同步日期</li><li>依條件找：一個類別、最多 3 個條件，提示這類的數值範圍；0 筆時說哪個條件最嚴</li><li>狀態在網址（<code>?part=</code>、<code>?compare=</code>、<code>?tab=filter&amp;c=…</code>）</li><li>API：<code>/api/specs/categories|suggest|part|compare|filter</code></li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-14">ADR-14</button></div></div>
+<div class="card" id="c-docs" data-toc="文件" data-lv="3"><div class="ch"><h4>文件</h4><span class="st ok">可展示</span></div>
+<p class="lv2">讀得到的現行文件：清單、閱讀、段落搜尋、限定這份請 AI 回答。</p>
+<div class="lv3"><ul><li><code>/docs</code> 依類別分組；<code>?q=</code> 走混合搜尋（不寫答案，最多 20 段）</li><li><code>/docs/D-02</code>：目錄＋內文、版本與更新日、回報過期、<code>?chunk=</code> 捲到段落</li><li>讀不到（沒權限、下架、不存在）一律 404、訊息相同</li><li>「請 AI 回答」同一套 7 步，一律當文件題；找不到不給一般回答</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-22">ADR-22</button></div></div>
+<div class="card" id="c-todo" data-toc="待辦" data-lv="3"><div class="ch"><h4>待辦</h4><span class="st tmp">部分示意</span></div>
+<p class="lv2">配料提醒已照真資料算；其餘待辦、自動工作仍是示意。</p>
+<div class="lv3"><ul><li>打開時即時算，不另外存通知；處理掉就消失</li><li>Teams 推播要等 App 上架後接活動摘要</li></ul></div></div>
+<div class="card" id="c-me" data-toc="我的" data-lv="3"><div class="ch"><h4>我的</h4><span class="st ok">可展示</span></div>
+<p class="lv2">自己的部門、看得到的範圍、偏好、AI 記得的事。只有本人看得到。</p>
+<div class="lv3"><ul><li>偏好：語言、長度（簡短／一般／詳細）、格式（段落／條列／表格）、常用產品線與客戶、「記住習慣」開關</li><li>AI 記得的事：類型、來源日期、用過幾次、到期日；可改、可刪、全部清除</li><li>改了下一題就生效；刪了就真的刪</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-24">ADR-24</button></div></div>
+<div class="card" id="c-admin" data-toc="管理" data-lv="3"><div class="ch"><h4>管理</h4><span class="st ok">可展示</span></div>
+<p class="lv2">只有管理者看得到：部門概況、文件入庫、文件回報。</p>
+<div class="lv3"><ul><li>部門概況：題數、使用人數、👍 比例、查不到比例、降級、每步平均與 p95 耗時</li><li>少於 5 人的部門不列；看不到個人</li><li>文件入庫：資料夾與每個檔案的狀態、重新掃描</li><li>文件回報：待處理／已處理／不處理，回報人只顯示部門</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-25">ADR-25</button></div></div>
+<div class="card" id="c-alloc" data-toc="配料（從首頁進入）" data-lv="3"><div class="ch"><h4>配料</h4><span class="st wait">第一階段完成 · 待覆核</span></div>
+<p class="lv2">分貨表、工廠回覆、起始庫存、按客戶看、要催工廠的。從首頁入口進，不是分頁。</p>
+<div class="lv3"><ul><li>客服：改格子、加減客戶列、確認工廠回覆、上傳起始庫存</li><li>業務：只看自己的客戶、留言請客服調整</li><li>採購：上傳產銷檔、要催的清單、起草催促信（不會寄出）</li><li>過去的週鎖住；每格有修改紀錄和留言</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-28">ADR-28</button></div></div>
+</div>
+</section>
+<section class="box" id="b-entra" data-toc="Microsoft Entra ID" data-lv="2">
+<div class="bh"><h3>Microsoft Entra ID</h3><span class="st wait">待 MIS 註冊應用程式</span></div>
+<p class="bd lv2">登入與組織資料。分頁用 <code>getAuthToken()</code> 取存取權杖，後端驗簽章。</p>
+<div class="lv3"><ul><li>單一租用戶；公開 API 範圍 <code>access_as_user</code></li><li>預先授權 Teams 桌面／行動版與網頁版用戶端，使用者不用按同意</li><li>建議 <code>accessTokenAcceptedVersion=2</code>；v1、v2 都收</li><li>MIS 給：client id、tenant id、應用程式識別碼 URI（都不是機密）</li><li>服務主機要能連 <code>login.microsoftonline.com</code>，不能時把金鑰放內部網址</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-23">ADR-23</button></div>
+</section>
+</div>
+</section>
+
+<!-- ===== B. 服務主機 ===== -->
+<section class="zone" id="z-host" data-toc="服務主機（中台）" data-lv="1">
+<div class="ov"><h2>服務主機（中台）</h2><p>所有請求都以登入者身分執行。AI 只理解問題和寫字；數字、比對、權限一律由程式處理。</p><span class="st wait">主機已購入，待上架；目前在開發筆電</span></div>
+<div class="zh"><h2>服務主機（中台）</h2><span class="st wait">主機待上架 · 目前跑在開發筆電</span><p>Python 3.12＋FastAPI，PostgreSQL 17。程式在 <code>itg-workspace/backend</code>；流程只依賴介面（<code>ports.py</code>），開發或正式實作只在 <code>bootstrap.py</code> 一個地方挑。</p></div>
+<div class="g4">
+
+<section class="box" id="b-api" style="grid-column:1/4" data-toc="介面與 API" data-lv="2">
+<div class="bh"><h3>介面與 API</h3><span class="st ok">可展示</span><code>frontend/ · backend/src/itg_workspace/api/</code></div>
+<p class="bd lv2">網頁前端（Vite 建置）和 FastAPI。每支 API 都用登入者的身分執行，每次查詢、回答、回饋都寫稽核與行為紀錄。</p>
+<div class="g3">
+<div class="card" id="c-fe" data-toc="網頁前端" data-lv="3"><div class="ch"><h4>網頁前端</h4><code>frontend/src</code></div>
+<p class="lv2">React、Vite、Fluent UI（Teams 自己用的元件）。<code>/api</code> 轉到後端。</p>
+<div class="lv3"><ul><li>瀏覽器直接開時畫模擬的 Teams 外框；嵌進 Teams 時自動不畫</li><li>開發模式黃色列切換 5 個示意人物</li><li>答案文字只認 <code>**粗體**</code> 和 <code>[n]</code>，其他一律當文字</li><li>規範在 <code>DESIGN.md</code>：色票、字型、圖的上限（flowchart 最多 12 節點、每節點 16 字）</li><li>測試：vitest＋Testing Library</li></ul></div></div>
+<div class="card" id="c-api-chat" data-toc="對話與文件 API" data-lv="3"><div class="ch"><h4>對話與文件 API</h4><code>api/chat.py · docs.py</code></div>
+<p class="lv2">問一題、回饋、開出處、文件清單與閱讀。</p>
+<div class="lv3"><table><tr><td><code>POST /api/chat</code></td><td>message、client_message_id、new_conversation、clarify_of</td></tr><tr><td><code>POST /api/messages/{id}/feedback</code></td><td>👍👎＋原因</td></tr><tr><td><code>POST /api/messages/{id}/share</code></td><td>👎 時給管理員看（送出不能收回）</td></tr><tr><td><code>DELETE /api/conversations/{id}</code></td><td>刪整段對話</td></tr><tr><td><code>GET /api/sources/{chunk_id}</code></td><td>開出處：再查一次權限、寫稽核</td></tr><tr><td><code>POST /api/reports</code></td><td>缺文件、內容過時或有錯</td></tr><tr><td><code>GET /api/docs…</code>、<code>POST /api/docs/ask</code></td><td>清單、目錄與段落、搜尋、限定文件問答</td></tr></table></div></div>
+<div class="card" id="c-api-other" data-toc="規格、我的、管理、配料 API" data-lv="3"><div class="ch"><h4>其他 API</h4><code>specs · personal · admin · allocation*</code></div>
+<p class="lv2">規格頁、我的、管理、配料各一組路由，都掛在 <code>/api</code>。</p>
+<div class="lv3"><ul><li>規格：categories、suggest、part、compare、filter（寫 <code>entry=page</code> 的紀錄）</li><li>我的：偏好、AI 記得的事</li><li>管理：先寫稽核再切只讀角色；不在管理者名單一律 404</li><li>配料：分貨表、工廠回覆、起始庫存、按客戶看、要催的（5 組路由）</li></ul></div></div>
+</div>
+</section>
+
+<section class="box" id="b-auth" data-toc="身分與權限" data-lv="2">
+<div class="bh"><h3>身分與權限</h3><span class="st ok">完成</span><code>auth/</code><button class="tag" data-go="adr-22">ADR-22</button><button class="tag" data-go="adr-23">ADR-23</button></div>
+<p class="bd lv2">Teams 身分 → 人員名單 → 部門樹 → 可讀範圍。</p>
+<div class="lv3"><ul>
+<li><b>identity.py</b>：開發模式用示意人物；正式模式只認 SSO 權杖，開發用標頭一律無效</li>
+<li><b>teams_sso.py</b>：驗簽章（JWKS 快取 1 小時，遇新金鑰最快 60 秒重抓）、aud、iss、期限、tid、範圍；誤差容許 60 秒</li>
+<li>用 <code>oid</code> 對人員名單；名單還不是 oid 時改用 UPN 對（已是 oid 的人不會被換走）</li>
+<li>名單沒有的人 403「不在人員名單裡」；停用帳號「帳號已停用」</li>
+<li><b>access.py</b>：可讀部門由資料庫函式算；管理者名單（之後改 Entra 群組），管理者不等於主管</li>
+</ul></div>
+</section>
+
+<section class="box" id="b-flow" style="grid-column:1/4" data-toc="流程引擎與問答 7 步" data-lv="2">
+<div class="bh"><h3>流程引擎與問答 7 步</h3><span class="st ok">可展示</span><code>flows/engine.py · flows/qa/</code><button class="tag" data-go="adr-17">ADR-17</button><button class="tag" data-go="adr-19">ADR-19</button></div>
+<p class="bd lv2">每一題走同樣 7 步。只有理解和寫答案兩步呼叫模型，而且都由程式檢查；規格、篩選、反問、查不到不呼叫大模型。</p>
+<div class="g7 steps">
+<div class="card" id="s1"><span class="num">1</span><h4>收訊息</h4><span class="who">程式</span><p class="lv2">確認是誰、哪個部門；同一則重送不重算。</p><div class="lv3"><code>incoming.py</code>：同一人同一入口 30 分鐘內是同一段對話；「新對話」開新的</div></div>
+<div class="card" id="s2"><span class="num">2</span><h4>讀前文</h4><span class="who">程式</span><p class="lv2">接續上一題時帶入前文。</p><div class="lv3"><code>context.py</code>：最新 12 則（含這題），答案只取文字、每則截到 600 字</div></div>
+<div class="card" id="s3"><span class="num">3</span><h4>理解</h4><span class="who">模型＋檢查</span><p class="lv2">一次呼叫得到意圖、改寫、要記住的習慣、閒聊回覆。</p><div class="lv3"><code>understand.py</code>，溫度 0、限定 JSON。檢查：料號、數字不能編；1–200 字；回覆不能有料號金額。模型沒回應：有料號查規格表、其他找文件</div></div>
+<div class="card" id="s4"><span class="num">4</span><h4>查資料</h4><span class="who">程式</span><p class="lv2">依意圖走共用行為。</p><div class="lv3">規格 → 查表；公司的事 → 找段落；太籠統 → 反問（最多 3 輪，<code>vague.py</code>）；問功能、問對話紀錄 → 程式回</div></div>
+<div class="card" id="s5"><span class="num">5</span><h4>組題目</h4><span class="who">程式</span><p class="lv2">只放找到的段落、角色說明、偏好。</p><div class="lv3"><code>prompt.py</code>：共用規則放最前、每人一字不差（前綴快取）；超過 8,000 token 依序拿掉第 3 段、截短上一輪、拿掉第 2 段</div></div>
+<div class="card" id="s6"><span class="num">6</span><h4>寫答案</h4><span class="who">模型＋檢查</span><p class="lv2">結論、條列、出處，可附一張圖。</p><div class="lv3"><code>answer.py · general.py · checks.py · diagram.py</code>：出處與數字逐一核對，不過就改給原文；第一個字 10 秒、全部 60 秒</div></div>
+<div class="card" id="s7"><span class="num">7</span><h4>回覆存檔</h4><span class="who">程式</span><p class="lv2">固定格式的答案物件。</p><div class="lv3"><code>reply.py</code>：問與答各一列 <code>messages</code>、每題一列 <code>audit_log</code>；記每步耗時、用到的段落、命中用語與個人化</div></div>
+</div>
+<div class="g2" style="margin-top:36px">
+<div class="card" id="c-intents" data-toc="意圖與退路" data-lv="3"><div class="ch"><h4>11 種意圖與退路</h4></div>
+<p class="lv2">意圖由模型判斷（12-21 起），程式只做保證。</p>
+<div class="lv3 cols2"><ul><li>查規格</li><li>公司的事</li><li>一般問題</li><li>處理貼上的文字</li><li>閒聊</li><li>講習慣</li><li>對上一則有疑問</li><li>問功能</li><li>問對話紀錄</li><li>要反問</li><li>太籠統</li></ul>
+<p>退路：模型逾時或 JSON 不合格 → 不用規則猜題型，有料號查規格表、其他找文件（標 <code>understand_down</code>）。斷路器打開時照實回「AI 暫時沒有回應」，不說成文件找不到。</p></div>
+<div class="tags"><button class="tag" data-go="adr-17">ADR-17</button><button class="tag" data-go="adr-20">ADR-20</button></div></div>
+<div class="card" id="c-engine" data-toc="流程引擎" data-lv="3"><div class="ch"><h4>流程引擎</h4><code>flows/engine.py</code></div>
+<p class="lv2">把一個要求對到一串固定的共用行為；對不到就照實說。</p>
+<div class="lv3"><ul><li>問答、規格查詢、文件問答共用同一套</li><li>寄信是示意流程，只在明確要「寄信給某人」時進入；「信用額度」「寄樣品」不再被攔</li><li>動到系統的動作（寄信、寫 TT）一定先擬草稿、本人確認才執行（Beta）</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-04">ADR-04</button><button class="tag" data-go="adr-27">ADR-27</button></div></div>
+</div>
+</section>
+
+<section class="box" id="b-gw" style="grid-row:span 2" data-toc="模型閘道" data-lv="2">
+<div class="bh"><h3>模型閘道</h3><span class="st ok">完成</span><code>llm/gateway.py</code><button class="tag" data-go="adr-16">ADR-16</button></div>
+<p class="bd lv2">程式只寫用途，用哪個模型、在哪台主機由設定決定；換模型不改程式。</p>
+<div class="lv3">
+<table><tr><th>用途</th><th>開發</th></tr>
+<tr><td>理解問題 <code>understand_question</code></td><td>gemma4:12b</td></tr>
+<tr><td>寫答案、一般回答</td><td>gemma4:12b</td></tr>
+<tr><td>配料交期讀取</td><td>gemma4:12b</td></tr>
+<tr><td>向量 <code>/embeddings</code></td><td>bge-m3（1024 維）</td></tr>
+<tr><td>重排 <code>/rerank</code></td><td>bge-reranker-v2-m3（筆電沒有，走降級）</td></tr></table>
+<ul><li>OpenAI 相容 API：筆電 Ollama 本機，正式 vLLM</li>
+<li>模型網址設定 可列好幾個，依對話編號固定送同一台</li>
+<li>斷路器：同一服務連續失敗 3 次，30 秒內直接降級</li>
+<li>每次呼叫帶 <code>keep_alive</code> 30 分鐘</li>
+<li>單一用途可在設定覆寫模型</li>
+<li>token：有 vLLM 用 <code>/tokenize</code>；Ollama 用偏保守估算（中日韓 1 字 1 token）</li>
+<li>測試用 <code>llm/fake.py</code>，不用開模型</li></ul>
+<p><b>研究中</b>：同事 評估 LiteLLM（只接本地模型）。若導入，放在閘道下面、只改 模型網址設定，切換只交給一層負責。</p>
+</div>
+</section>
+
+<section class="box" id="b-beh" style="grid-column:1/4" data-toc="共用行為" data-lv="2">
+<div class="bh"><h3>共用行為</h3><span class="st ok">可展示</span><code>behaviors/ · personal/</code><button class="tag" data-go="adr-04">ADR-04</button></div>
+<p class="bd lv2">每個行為只寫一次，所有流程共用。查詢一律是固定寫法的 SQL，使用者輸入只當參數。</p>
+<div class="g3">
+<div class="card" id="c-search" data-toc="找段落" data-lv="3"><div class="ch"><h4>找段落</h4><code>search_docs.py · rrf.py</code></div>
+<p class="lv2">只在這個人讀得到的現行文件裡找。關鍵字＋向量合併，再重排。</p>
+<div class="lv3"><ol><li>問到料號或「MX 系列」先只找該系列規格書，找不到再擴大</li><li>關鍵字（中文兩字一組，pg_bigm）前 20 段＋向量前 20 段，RRF（k=60）依名次合併</li><li>重排最多 30 段，留 0.3 分以上前 3 段；一段都沒有就回「文件裡沒有寫到」，不呼叫模型</li></ol>
+<p>降級：向量掛 → 只用關鍵字（問題的詞 25% 出現）；重排掛或沒設 → 名次前 3、門檻改關鍵字覆蓋率；資料庫掛 → 「系統暫時無法查詢」。</p></div>
+<div class="tags"><button class="tag" data-go="adr-18">ADR-18</button><button class="tag" data-go="adr-10">ADR-10</button></div></div>
+<div class="card" id="c-spec" data-toc="查規格" data-lv="3"><div class="ch"><h4>查規格</h4><code>behaviors/spec/</code></div>
+<p class="lv2">單一料號、條件篩選、比較。全部程式回答，不呼叫模型。</p>
+<div class="lv3"><ul><li>料號：忽略大小寫、全形半形和 -；開頭相符只有 1 顆就用並註明，多顆反問（最多 5 顆）</li><li>只說「Isat」列出這顆所有 Isat；問 DCR 最大值回典型值附規格書</li><li>篩選：一類、最多 3 條件；大於、大於等於、小於、小於等於、介於；單位換算（mA、nH、mH、Ω、cm）；最多 20 筆</li><li><code>page_link.py</code>：對話答案附「在規格頁打開」</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-14">ADR-14</button></div></div>
+<div class="card" id="c-write" data-toc="寫答案與檢查" data-lv="3"><div class="ch"><h4>寫答案與檢查</h4><code>flows/qa/answer · checks · numbers · diagram</code></div>
+<p class="lv2">只用找到的段落寫公司的事實；可混一般知識說明背景。</p>
+<div class="lv3"><ul><li>提示詞 <code>backend/prompts/</code>，改內容就升版本號</li><li>出處 [1]～[3]；答案和圖裡的數字都要出現在段落裡</li><li>沒有角標的句子不能有數字、料號、金額、「公司」；不合規只拿掉那一點（<code>general_dropped</code>）</li><li>圖只留 flowchart、sequenceDiagram、xychart-beta；樣式、點擊、連結拿掉；超過上限拿掉圖、答案照給</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-19">ADR-19</button></div></div>
+<div class="card" id="c-help" data-toc="功能說明、反問、首頁" data-lv="3"><div class="ch"><h4>功能說明、反問、首頁</h4><code>help.py · home.py · flows/qa/vague.py</code></div>
+<p class="lv2">「你能做什麼」「之前聊過嗎」由程式照資料回；籠統的問題一步步反問。</p>
+<div class="lv3"><ul><li>功能說明照角色列能做的事，附可以點的範例（跟首頁常用工作同一份資料）</li><li>反問選項：程式先從可讀文件標題與常用工作帶出，不到 2 個才請模型補；不能出現看不到的文件名、料號、數字；永遠留「都不是，我自己說」</li><li>同一種反問預選上次的選擇，仍要使用者按確認</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-20">ADR-20</button></div></div>
+<div class="card" id="c-personal" data-toc="個人化" data-lv="3"><div class="ch"><h4>個人化</h4><code>personal/ · crypto.py</code></div>
+<p class="lv2">偏好與 AI 記得的事，用在每一題；讀不到就照一般方式回答。</p>
+<div class="lv3"><ul><li>只記偏好和工作習慣，不記規格、庫存、價格、文件內容</li><li>自由文字（記憶內容、常用產品線、客戶）加密；選項與次數不加密</li><li>聽到習慣直接記，回答下方「已記住 · 復原」</li><li>同一個 👎 原因 7 天 2 次 → 提議改偏好（<code>suggest.py</code>）</li><li>部門用語在 SpecEngine 釐清中（下一階段）</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-24">ADR-24</button></div></div>
+<div class="card" id="c-allocb" data-toc="配料行為" data-lv="3"><div class="ch"><h4>配料</h4><code>behaviors/allocation/</code></div>
+<p class="lv2">剩下＝上週剩下＋工廠送來－分給客戶合計，全部程式算。</p>
+<div class="lv3"><ul><li><code>factory_file</code>：讀解密後的產銷檔（兩家工廠各一個工作表）</li><li><code>reply</code>：規則讀週與數量；讀不出的才給 <code>reply_model</code>，模型只照原句抄，數字要出現在原句，標「AI 讀的」；每句 30 秒、整份 60 秒</li><li><code>stock_file</code>：Panda 庫存明細照標題找欄位加總，按確認才寫</li><li><code>chase</code>：要催工廠的清單＋固定範本信</li><li><code>weeks</code>：先用 ISO 週（待確認）</li></ul></div>
+<div class="tags"><button class="tag" data-go="adr-28">ADR-28</button></div></div>
+</div>
+<div class="card ghost" style="margin-top:36px" id="c-future"><div class="ch"><h4>之後加入：比對、報表、寄信、寫入 TT</h4><span class="st next">知識庫與權限 · Alpha · Beta</span></div><p class="lv2">比對先用上傳檔（11 項）；Alpha 接 TT 只讀（8 項）；Beta 草稿確認、寄信、寫入 TT、報表（16 項）。</p></div>
+</section>
+
+<section class="box" id="b-ing" data-toc="入庫與背景工作" data-lv="2">
+<div class="bh"><h3>入庫與背景工作</h3><span class="st ok">可展示</span><code>ingest/ · worker/ · devtools/</code><button class="tag" data-go="adr-13">ADR-13</button><button class="tag" data-go="adr-15">ADR-15</button></div>
+<p class="bd lv2">資料進來的地方：文件、官網規格、組織名單；加上到期清理。</p>
+<div class="lv3">
+<p><b>文件入庫</b>（<code>itg-ingest folders</code>）</p>
+<p><code>&lt;集團&gt;/[&lt;公司&gt;/&lt;部門&gt;/…]/[GENERAL | _機密]/&lt;類別&gt;/&lt;文件資料夾&gt;/raw_data/&lt;原始檔&gt;</code></p>
+<ul><li>規則只在 <code>folder_rule.py</code> 一個函式（待跟 同事 確認）</li><li>解析 Markdown、文字型 PDF（記頁碼）、Word；舊版 .ppt、Excel 列「不支援」；不做 OCR</li><li>依章節切，每段 800 字內，bge-m3 向量</li><li>大小與修改時間沒變就略過；搬資料夾用雜湊沿用編號；一個檔出錯只影響它自己</li><li>盤點表版（<code>itg-ingest docs</code>）保留，整批驗證、有錯整批拒絕</li></ul>
+<p><b>規格同步</b>（<code>itg-sync specs</code>）：18 類約 475 頁、每頁間隔 1 秒、約 10 分鐘；全部成功才換上；改版、分頁不前進、某類掉到一半以下就失敗、沿用上次</p>
+<p><b>組織名單</b>（<code>itg-org import</code>）：departments.csv、people.csv；任何問題整批拒絕、列出檔名與列號；消失的改停用不刪</p>
+<p><b>背景工作</b>（服務主機上架才註冊）</p>
+<table><tr><td>02:30</td><td><code>itg-worker purge</code> 清理到期資料</td></tr><tr><td>03:00</td><td><code>itg-sync specs</code> 官網規格</td></tr><tr><td>排程／--watch</td><td><code>itg-worker ingest</code> 處理管理頁的重新掃描</td></tr></table>
+<p><b>開發指令</b>：<code>itg-dev</code>（init-env、seed、doctor、ask、stories、report）、<code>itg-db migrate</code>、<code>itg-eval</code></p>
+</div>
+</section>
+
+<section class="box" id="b-data" style="grid-column:2/4" data-toc="資料 · PostgreSQL" data-lv="2">
+<div class="bh"><h3>資料 · PostgreSQL 17</h3><span class="st ok">完成</span><code>pgvector · pg_bigm · ltree · migrations 0001–0026</code><button class="tag" data-go="adr-12">ADR-12</button><button class="tag" data-go="adr-22">ADR-22</button><button class="tag" data-go="adr-26">ADR-26</button></div>
+<p class="bd lv2">平台、知識庫、規格表、個人、配料都在同一個資料庫。權限在資料庫層強制：程式寫錯也讀不到別人的資料。</p>
+<div class="g3">
+<div class="card" id="c-t-org" data-toc="組織與權限資料表" data-lv="3"><div class="ch"><h4>組織與權限</h4></div><div class="lv3"><code>departments</code>（ltree 部門路徑）、<code>memberships</code>（起訖日、代理必有結束日）、<code>access_rules</code>＋<code>access_rules_history</code>（每次變更有版本、可還原）、<code>user_profile</code><br>資料庫函式：員工讀本部門、主管讀本部門＋下轄</div></div>
+<div class="card" id="c-t-kb" data-toc="知識庫資料表" data-lv="3"><div class="ch"><h4>知識庫</h4></div><div class="lv3"><code>documents</code>、<code>doc_chunks</code>（段落＋1024 維向量）、<code>document_dept</code>、<code>document_grants</code>（機密個別授權）、<code>doc_folders</code>、<code>ingest_files</code>、<code>ingest_requests</code>、<code>doc_reports</code><br>列層級安全：只查得到讀得到的現行文件與段落</div></div>
+<div class="card" id="c-t-spec" data-toc="規格表資料表" data-lv="3"><div class="ch"><h4>規格表</h4></div><div class="lv3"><code>product</code>（料號、類別、描述、官網頁、規格書、同步時間）、<code>product_param</code>（料號 × 參數代碼 × 數值、單位）、<code>spec_categories</code>、<code>spec_params</code>（16 個參數代碼，只能用遷移改）、<code>spec_sync_runs</code></div></div>
+<div class="card" id="c-t-plat" data-toc="平台資料表" data-lv="3"><div class="ch"><h4>平台</h4></div><div class="lv3"><code>conversations</code>、<code>messages</code>（每人只讀寫自己的；含 <code>terms_hit</code>、<code>personalization</code>）、<code>usage_events</code>、<code>audit_log</code>（應用程式只能新增）、<code>purge_runs</code></div></div>
+<div class="card" id="c-t-me" data-toc="個人資料表" data-lv="3"><div class="ch"><h4>個人</h4></div><div class="lv3"><code>user_preferences</code>、<code>user_memories</code>：列層級安全只讓本人讀；沒有任何給管理者的函式；內容欄位加密</div></div>
+<div class="card" id="c-t-alloc" data-toc="配料資料表" data-lv="3"><div class="ch"><h4>配料</h4></div><div class="lv3"><code>alloc_products</code>、<code>alloc_rows</code>、<code>alloc_cells</code>、<code>alloc_supply</code>、<code>alloc_changes</code>、<code>alloc_comments</code>、<code>alloc_customers</code>、<code>alloc_customer_owners</code>、<code>alloc_assignments</code>、<code>alloc_replies</code>、<code>alloc_reply_lines</code>、<code>alloc_start</code>＋<code>alloc_start_changes</code>、<code>alloc_chases</code></div></div>
+</div>
+<div class="g2" style="margin-top:36px">
+<div class="card" id="c-roles" data-toc="資料庫帳號" data-lv="3"><div class="ch"><h4>資料庫帳號</h4></div>
+<div class="lv3">建表、應用程式、清理、管理報表各用不同帳號，權限各自最小化；管理報表帳號只能呼叫彙總函式，少於 5 人的部門不列。</div></div>
+<div class="card" id="c-retain" data-toc="資料保存期限" data-lv="3"><div class="ch"><h4>保存期限</h4></div>
+<div class="lv3"><table><tr><td>對話與訊息</td><td>180 天（使用者也可自己刪）</td></tr><tr><td>行為紀錄</td><td>180 天</td></tr><tr><td>稽核紀錄</td><td>1 年；資料庫另外擋「至少 1 年」</td></tr><tr><td>停用帳號的資料</td><td>停用 30 天後</td></tr><tr><td>文件回報</td><td>不自動刪</td></tr></table></div>
+<div class="tags"><button class="tag" data-go="adr-26">ADR-26</button></div></div>
+</div>
+<div class="card ghost" style="margin-top:36px" id="c-snap"><div class="ch"><h4>業務快照</h4><span class="st next">Alpha</span></div><p class="lv2">TT 訂單、出貨、庫存、Panda 庫存的副本，統一格式；問答只查副本。</p></div>
+</section>
+
+</div>
+</section>
+
+<!-- ===== bottom row ===== -->
+<div class="g4" style="padding:0 84px">
+<section class="zone" id="z-ext" style="grid-column:1/3" data-toc="公司既有系統與資料來源" data-lv="1">
+<div class="ov"><h2>公司系統</h2><p>TT、文件資料夾、官網、倉庫報表。</p></div>
+<div class="zh"><h2>公司既有系統與資料來源</h2><p>經 UiPath、系統介面或上傳檔進中台。</p></div>
+<div class="g4" style="gap:36px">
+<div class="box" id="c-onedrive" data-toc="文件資料夾 OneDrive／SharePoint" data-lv="2"><div class="bh"><h3>文件資料夾</h3><span class="st ok">示意樹</span></div><p class="bd lv2">各部門 OneDrive／SharePoint，照組織樹排。</p><div class="lv3">文件只有資料夾這一個來源，系統裡不上傳、不編輯。正式最新版由各部門確認。示意樹在 <code>backend/sample_docs/資料夾/</code>。</div><div class="tags"><button class="tag" data-go="adr-13">ADR-13</button></div></div>
+<div class="box" id="c-site" data-toc="官網規格頁" data-lv="2"><div class="bh"><h3>官網規格頁</h3><span class="st ok">公開資料</span></div><p class="bd lv2">料號搜尋頁 <code>/tw/search/number_search</code>，每頁一個規格表。</p><div class="lv3">16 個參數代碼對照在 <code>ingest/specs/mapping.py</code>。描述原文照存；數字解析不了、欄位不一致、重複料號列「要負責人確認」。</div><div class="tags"><button class="tag" data-go="adr-14">ADR-14</button></div></div>
+<div class="box ghost" id="c-tt" style="grid-column:3/5" data-toc="TT（ERP）經 UiPath" data-lv="2"><div class="bh"><h3>TT（ERP）· UiPath</h3><span class="st next">Alpha 只讀 · Beta 寫入</span></div><p class="bd lv2">公司已買 UiPath。Alpha 讀訂單、出貨、庫存快照；Beta 寫入一定先經本人確認。</p><div class="lv3"><ul><li>訂單、出貨、庫存查詢</li><li>待確認：TT 版本與可用介面、各資料對應的程式與欄位</li></ul></div><div class="tags"><button class="tag" data-go="adr-27">ADR-27</button></div></div>
+<div class="box" id="c-files" style="grid-column:1/3" data-toc="倉庫與工廠的上傳檔" data-lv="2"><div class="bh"><h3>倉庫與工廠的檔案</h3><span class="st tmp">先用上傳</span></div><p class="bd lv2">配料第一階段由客服、採購在頁面上傳。</p><div class="lv3"><ul><li>工廠產銷檔：兩個倉各一份，每週一次；檔案有加密，要先解密</li><li>Panda 庫存明細</li><li>月底自動比對 Panda 庫存是第二階段</li></ul></div><div class="tags"><button class="tag" data-go="adr-28">ADR-28</button></div></div>
+<div class="box ghost" id="c-eip" style="grid-column:3/5" data-toc="Panda、EIP 系統介面" data-lv="2"><div class="bh"><h3>Panda、EIP 系統介面</h3><span class="st next">Alpha 之後</span></div><p class="bd lv2">連接器放在 <code>connectors/</code>；同事 既有的庫存比對、客服週報、Pre-Q 合併程式之後移進來。</p></div>
+</div>
+</section>
+
+<section class="zone" id="z-ops" data-toc="Dev/Ops 與維運" data-lv="1">
+<div class="ov"><h2>Dev/Ops</h2><p>GitLab、憑證、備份、監控。</p></div>
+<div class="zh"><h2>Dev/Ops 與維運</h2><span class="st tmp">暫時在筆電</span></div>
+<div style="display:grid;gap:36px">
+<div class="box ghost" id="c-nas" data-toc="備份 NAS" data-lv="2"><div class="bh"><h3>備份 NAS</h3><span class="st next">待主機</span></div><p class="bd lv2">另一個廠區，每天備份資料庫與檔案。</p><div class="lv3">候選機架式 NAS，不可改寫、由 NAS 主動拉取的備份。</div><div class="tags"><button class="tag" data-go="adr-09">ADR-09</button></div></div>
+<div class="box" id="c-gitlab" data-toc="GitLab CE 與 CI" data-lv="2"><div class="bh"><h3>GitLab CE</h3><span class="st tmp">暫時</span><button class="tag" data-go="adr-06">ADR-06</button><button class="tag" data-go="adr-07">ADR-07</button></div><p class="bd lv2">19.6.3＋Runner 19.6.2，筆電 WSL2 的 Docker；內部 GitLab 網址。</p><div class="lv3"><ul><li>每日備份到 D 槽（跟 C 槽同一顆 SSD，要另外複製）</li><li><code>ci-templates</code>：Python、Docker、安全掃描範本</li><li><b>注意</b>：<code>itg-workspace</code> 的 remote 目前在 GitHub（private），<code>emc-infra</code> 在 GitLab</li></ul></div></div>
+<div class="box" id="c-ca" data-toc="內部 CA" data-lv="2"><div class="bh"><h3>內部 CA</h3><span class="st ok">已採用</span><button class="tag" data-go="adr-08">ADR-08</button></div><p class="bd lv2">內部開發用 CA 簽內部服務憑證。</p></div>
+<div class="box ghost" id="c-mon" data-toc="監控與網路分區" data-lv="2"><div class="bh"><h3>監控與網路分區</h3><span class="st next">草案</span></div><div class="lv3"><ul><li>Prometheus、Grafana、Loki、Tempo、Alertmanager（告警送 Teams）</li><li>分區：DMZ、應用、資料、GPU、管理、備份；區域間只開必要連線</li><li>伺服器對外下載一律經白名單 proxy</li></ul></div></div>
+<div class="box" id="c-qa" data-toc="品質與測試" data-lv="2"><div class="bh"><h3>品質</h3><span class="st ok">每次改版跑</span></div><div class="lv3"><ul><li>後端 ruff＋pytest（879 個，12-21）；前端 vitest（126 個）＋建置</li><li>資料庫測試每次從範本重建測試資料庫</li><li><code>itg-dev stories</code>：US-01～15＋UI 流程，假模型與真模型都跑</li><li><code>itg-eval</code>：示意題庫；真題庫不進 repo</li></ul></div></div>
+</div>
+</section>
+
+<section class="zone" id="z-model" data-toc="模型服務" data-lv="1">
+<div class="ov"><h2>模型服務</h2><p>理解問題、寫字、向量、重排。全部在公司主機。</p><span class="st wait">AI 主機評估中</span></div>
+<div class="zh"><h2>模型服務</h2><span class="st wait">AI 主機評估中</span></div>
+<div style="display:grid;gap:36px">
+<div class="box" id="c-laptop" data-toc="開發筆電 Ollama" data-lv="2"><div class="bh"><h3>開發筆電 · Ollama</h3><span class="st tmp">開發用</span></div><p class="bd lv2">只聽 127.0.0.1，只用示意或公開資料。</p><div class="lv3"><table><tr><td>gemma4:12b</td><td>12～13 tok/s，日常開發預設</td></tr><tr><td>gpt-oss:20b</td><td>13～14 tok/s，測 agent 與工具呼叫</td></tr><tr><td>gemma4:31b</td><td>6.8 tok/s，只確認回答品質</td></tr><tr><td>bge-m3</td><td>向量</td></tr></table>4-bit 量化、筆電內顯，不能做效能測試。文件回答中位數 20.5 秒（12-19 量測）。</div></div>
+<div class="box" id="c-svc-gpu" data-toc="服務主機 GPU" data-lv="2"><div class="bh"><h3>服務主機 GPU</h3><span class="st wait">待上架</span></div><p class="bd lv2">GPU 伺服器（32 GB 顯示卡）：小模型、向量、重排。</p><div class="lv3">要補：2 顆 NVMe 做 RAID 1（必要）、記憶體 64→128 GB（建議）。重排要另架支援 <code>/rerank</code> 的服務（llama.cpp、vLLM 或 TEI）。</div><div class="tags"><button class="tag" data-go="adr-09">ADR-09</button></div></div>
+<div class="box ghost" id="c-ai" data-toc="AI 主機（大模型）" data-lv="2"><div class="bh"><h3>AI 主機 · vLLM</h3><span class="st wait">規格與採購評估中</span></div><p class="bd lv2">大模型（正式計畫 Gemma4-31b）。開前綴快取、預先載入。</p><div class="lv3">機型與顯示卡張數評估中，待主管回覆。</div><div class="tags"><button class="tag" data-go="adr-09">ADR-09</button><button class="tag" data-go="adr-01">ADR-01</button></div></div>
+</div>
+</section>
+</div>
+
+<!-- ===== 時程 ===== -->
+<section class="zone" id="tl" data-toc="時程（W1＝12/14）" data-lv="1">
+<div class="ov"><h2>時程</h2><p>2 位工程師。MVP 1/29 交付文件問答；4 月 Alpha 起多條線同時在跑。</p></div>
+<div class="zh"><h2>時程</h2><p>W1＝2026/12/14。今天在「準備」階段；配料第一階段是準備期間另外完成的。</p></div>
+<div class="tlr"><div class="lb">準備<small>12/14–12/27</small></div><div class="trk"><div class="bar now" style="left:0;width:3.4%"></div><div class="today" style="left:1.7%"><b>今天 12/21</b></div></div></div>
+<div class="tlr"><div class="lb">MVP<small>12/28–1/29</small></div><div class="trk"><div class="bar" style="left:3.4%;width:7.8%">文件問答、規格查詢；少數同事試用</div></div></div>
+<div class="tlr"><div class="lb">春節<small>2/1–2/14</small></div><div class="trk"><div class="bar off" style="left:11.95%;width:3.2%"></div></div></div>
+<div class="tlr"><div class="lb">知識庫與權限<small>2/15–4/9</small></div><div class="trk"><div class="bar" style="left:15.4%;width:12.9%">各部門文件與權限；比對先用上傳檔（11 項）</div></div></div>
+<div class="tlr"><div class="lb">Alpha<small>4/12–6/4</small></div><div class="trk"><div class="bar" style="left:29%;width:12.9%">接 TT 只讀、每日同步（8 項）</div></div></div>
+<div class="tlr"><div class="lb">Beta<small>6/7–9/24</small></div><div class="trk"><div class="bar" style="left:42.7%;width:26.6%">草稿確認、寄信、寫入 TT、報表（16 項）</div></div></div>
+<div class="tlr"><div class="lb">1.0<small>9/27–2028/1/28</small></div><div class="trk"><div class="bar" style="left:70%;width:30%">開放所有部門；待釐清 15 項</div></div></div>
+</section>
+
+</div><!-- /col -->
+
+<!-- ===== ADR board ===== -->
+<section class="zone" id="adrs" data-toc="決策紀錄（ADR）" data-lv="1">
+<div class="ov"><h2>決策紀錄</h2><p>30 個架構決定，依類別排。每張寫背景、決定、理由、影響，以及跟哪些元件有關。</p></div>
+<div class="zh"><h2>決策紀錄（ADR）</h2><p>狀態以 2026-12-21 為準。標 <span class="st wait" style="font-size:24px">推論</span> 的是整理時補上的理由，檢視時請確認。新決定接著編號，舊的不刪、改標「已取代」。</p></div>
+<div class="adrg">
+
+<div class="grp"><h3>原則與範圍</h3><span>ADR-01～05</span></div>
+
+<article class="adr" id="adr-01"><header><span class="no">ADR-01</span><span class="st ok">已採用</span><time>2026-12-09 · 主管</time></header>
+<h4>伺服器、模型與資料全部放公司實體主機</h4>
+<dl><dt>背景</dt><dd>公司要求程式碼不上雲。</dd>
+<dt>決定</dt><dd>服務、資料庫、模型、程式碼平台都在公司實體主機。公司真實文件不送雲端模型、也不在開發筆電的模型上跑；開發只用示意或公開資料。</dd>
+<dt>影響</dt><dd>不做雲端模型備援；模型、套件、映像檔從外部下載要經白名單 proxy；LiteLLM 研究也只接本地模型。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="z-model">模型服務</button><button class="tag" data-go="z-host">服務主機</button><button class="tag" data-go="c-gitlab">GitLab</button></div></footer></article>
+
+<article class="adr" id="adr-02"><header><span class="no">ADR-02</span><span class="st ok">已採用</span><time>2026-12-10 · 主管</time></header>
+<h4>Teams 是唯一入口，系統做成中台</h4>
+<dl><dt>決定</dt><dd>同事只從 Microsoft Teams 使用，不另做獨立網站。Teams 只連服務主機（中台），中台再接模型、資料庫與公司系統。App 對外名稱 ITG WorkSpace（12-11）。</dd>
+<dt>理由</dt><dd>同事每天都開 Teams；ERP 等後端系統集中在中台後面，權限與稽核只做一次。<span class="inf">推論</span></dd>
+<dt>影響</dt><dd>分頁、通知、機器人都是 Teams 裡的呈現方式；上架要 MIS 開放自訂 App。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="z-teams">使用者端</button><button class="tag" data-go="z-host">服務主機</button></div></footer></article>
+
+<article class="adr" id="adr-03"><header><span class="no">ADR-03</span><span class="st ok">已採用</span><time>2026-12-15 · AI 工程師</time></header>
+<h4>對話放在自己的分頁；聊天機器人留給主動通知</h4>
+<dl><dt>背景</dt><dd>12-11 主管希望對話在 Teams 裡，一度重開要不要做 bot。</dd>
+<dt>決定</dt><dd>對話在 ITG WorkSpace 分頁（自己的網頁）進行；bot 之後用來推提醒、待辦、自動工作，附「打開 ITG WorkSpace」按鈕。</dd>
+<dt>理由</dt><dd>分頁能完整控制畫面（出處預覽、可放大的圖、個人化）；MVP 不需要對外 HTTPS 端點。</dd>
+<dt>影響</dt><dd>答案是一個結構化物件（<code>kind</code>），分頁照它畫；之後 bot 把同一個物件轉成 Adaptive Card。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-chat">對話</button><button class="tag" data-go="b-bot">聊天機器人</button></div></footer></article>
+
+<article class="adr" id="adr-04"><header><span class="no">ADR-04</span><span class="st ok">已採用</span><time>2026-12-11 · AI 工程師</time></header>
+<h4>功能由固定的共用行為串成；AI 只選流程、填參數、寫文字</h4>
+<dl><dt>決定</dt><dd>每個功能是一串預先寫好的行為（找段落、查規格、比對、彙總、起草、寄信、寫入…），每個只實作一次。數字、比對、權限、寫入一律由程式；沒有對應行為的要求就照實說，並記成需求。</dd>
+<dt>例外</dt><dd>12-15：資料要怎麼畫成圖，AI 可以在規範內自己選；內容只能來自這一輪的資料，畫不出來就顯示文字。</dd>
+<dt>理由</dt><dd>功能要可預期、可稽核、每一步都檢查權限。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-beh">共用行為</button><button class="tag" data-go="c-engine">流程引擎</button></div></footer></article>
+
+<article class="adr" id="adr-05"><header><span class="no">ADR-05</span><span class="st ok">已採用</span><time>2026-12-14</time></header>
+<h4>MVP 先做 Teams 內的文件問答與規格查詢</h4>
+<dl><dt>決定</dt><dd>MVP（12/28–1/29）交付文件問答（C-01、S-26）與規格查詢，少數同事試用。上傳檔比對移到「知識庫與權限」；TT 唯讀查詢在 Alpha。</dd>
+<dt>影響</dt><dd>首頁要接 TT 的卡片在試用版不顯示；配料第一階段用上傳的檔案，不接 TT。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="tl">時程</button><button class="tag" data-go="c-home">首頁</button></div></footer></article>
+
+<div class="grp"><h3>基礎設施與維運</h3><span>ADR-06～09</span></div>
+
+<article class="adr" id="adr-06"><header><span class="no">ADR-06</span><span class="st ok">已採用</span><time>2026-12-10</time></header>
+<h4>程式碼平台用自架 GitLab CE</h4>
+<dl><dt>決定</dt><dd>GitLab CE 免費版，Docker Compose 部署、版本固定。</dd>
+<dt>理由</dt><dd>程式碼、Merge Request、CI/CD、映像檔倉庫、Issue 一套就有；自架最多人用，新成員較可能會。</dd>
+<dt>考慮過</dt><dd>Gitea／Forgejo：能沿用 GitHub 的 CI，但主系統是新專案。GitHub Enterprise Server：授權費、功能重疊。</dd>
+<dt>影響</dt><dd>CE 不能強制合併前核准 → 受保護分支只給 Maintainer 合併；正式部署用手動 job。</dd>
+<dt>待處理</dt><dd><code>itg-workspace</code> 的 remote 目前在 GitHub（private），跟 ADR-01、本決定不一致，要定何時搬到 GitLab。</dd></dl>
+<footer>出處：emc-infra/docs/adr/0001<div class="tags"><button class="tag" data-go="c-gitlab">GitLab CE</button></div></footer></article>
+
+<article class="adr" id="adr-07"><header><span class="no">ADR-07</span><span class="st tmp">暫時</span><time>2026-12-10</time></header>
+<h4>實體主機到位前，GitLab 暫時架在開發筆電</h4>
+<dl><dt>決定</dt><dd>開發筆電的 WSL2 Ubuntu，用 Docker 跑 GitLab 與 Runner。</dd>
+<dt>為了搬家</dt><dd>固定名稱 內部 GitLab 網址、版本固定、每日備份（含 設定與金鑰檔）、步驟全寫成腳本。</dd>
+<dt>限制</dt><dd>筆電睡眠就停；只有一顆硬碟；預設只有本機連得到；只放程式碼，不放真實業務資料。</dd></dl>
+<footer>出處：emc-infra/docs/adr/0002<div class="tags"><button class="tag" data-go="c-gitlab">GitLab CE</button></div></footer></article>
+
+<article class="adr" id="adr-08"><header><span class="no">ADR-08</span><span class="st ok">已採用</span><time>2026-12-10</time></header>
+<h4>內部服務用自建 CA 簽 TLS 憑證</h4>
+<dl><dt>決定</dt><dd>內部開發用 CA（10 年），簽 內部 GitLab 網址（397 天）。用戶端信任一次 CA 即可。MIS 若有公司 CA 就改用。</dd>
+<dt>理由</dt><dd>映像檔倉庫必須 HTTPS；<code>.internal</code> 申請不到公開憑證；不讓用戶端關閉憑證檢查。</dd>
+<dt>細節</dt><dd>CA 帶 basicConstraints、keyUsage、SKI／AKI，符合 Python 3.13 起的嚴格檢查；私鑰只在 <code>/srv/emc-infra/pki/</code> 與加密備份。</dd></dl>
+<footer>出處：emc-infra/docs/adr/0003<div class="tags"><button class="tag" data-go="c-ca">內部 CA</button></div></footer></article>
+
+<article class="adr" id="adr-09"><header><span class="no">ADR-09</span><span class="st wait">部分待定</span><time>2026-12-10</time></header>
+<h4>主機分工：服務主機＋AI 主機＋異地 NAS</h4>
+<dl><dt>決定</dt><dd>服務主機（已購入、待上架）跑中台、PostgreSQL、小模型、向量、重排。AI 主機跑大模型（vLLM），規格與採購方式評估中。備份 NAS 放另一個廠區，每天備份。</dd>
+<dt>待確認</dt><dd>服務主機補 NVMe RAID 1 與記憶體；主機所在機房的跨境資料規定；Hugging Face、Docker Hub 從大陸可能連不到；網路分區草案；是否虛擬化。</dd>
+<dt>注意</dt><dd>emc-infra 的主機草案還寫「PostgreSQL、Qdrant」，跟 ADR-12 不一致，要更新。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-svc-gpu">服務主機 GPU</button><button class="tag" data-go="c-ai">AI 主機</button><button class="tag" data-go="c-nas">備份 NAS</button></div></footer></article>
+
+<div class="grp"><h3>資料與知識</h3><span>ADR-10～15</span></div>
+
+<article class="adr" id="adr-10"><header><span class="no">ADR-10</span><span class="st ok">已採用</span><time>2026-12-14</time></header>
+<h4>文字走 RAG；表格資料結構化後用固定查詢</h4>
+<dl><dt>決定</dt><dd>規章、SOP、規格書的說明：切段落、搜尋、模型只讀前 3 段。規格參數、Pre-Q、訂單、庫存：存成資料表，用固定 SQL 取數字，模型最多把結果寫成句子。</dd>
+<dt>理由</dt><dd>數字要完全正確，交給程式查，不讓模型從段落裡抄。<span class="inf">推論</span></dd>
+<dt>影響</dt><dd>規格題秒回、不呼叫大模型（ADR-14）；文件三層：文件（屬性）→ 章節 → 段落，先用屬性過濾再搜尋。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-search">找段落</button><button class="tag" data-go="c-spec">查規格</button></div></footer></article>
+
+<article class="adr" id="adr-11"><header><span class="no">ADR-11</span><span class="st ok">已採用</span><time>2026-12-14</time></header>
+<h4>不做 GraphRAG；關係用 PostgreSQL 關聯表</h4>
+<dl><dt>決定</dt><dd>文件↔料號、文件↔部門、料號↔客戶料號、客戶↔負責客服或業務，用關聯表表示，由資料夾、盤點表與主檔產生。</dd>
+<dt>影響</dt><dd>不用另外維運圖資料庫；關係變動照一般遷移與匯入處理。<span class="inf">推論</span></dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-data">資料</button></div></footer></article>
+
+<article class="adr" id="adr-12"><header><span class="no">ADR-12</span><span class="st ok">已採用</span><time>2026-12-15</time></header>
+<h4>只用一套 PostgreSQL 17（pgvector＋pg_bigm＋ltree），不用 ORM</h4>
+<dl><dt>決定</dt><dd>平台、知識庫（段落與 1024 維向量）、規格表、個人、配料都在同一個 PostgreSQL；關鍵字用 pg_bigm、部門樹用 ltree。資料表用編號 SQL 檔遷移（目前 0001–0026），套用過不改。SQL 集中在 <code>db/repositories</code>。</dd>
+<dt>理由</dt><dd>權限用列層級安全在資料庫強制，資料都在同一個地方才擋得完整；少一個向量資料庫要維運。<span class="inf">推論</span></dd>
+<dt>取代</dt><dd>emc-infra 主機草案的「PostgreSQL＋Qdrant」。</dd></dl>
+<footer>出處：MVP 實作計畫 D3、D10<div class="tags"><button class="tag" data-go="b-data">資料</button></div></footer></article>
+
+<article class="adr" id="adr-13"><header><span class="no">ADR-13</span><span class="st ok">已採用</span><time>2026-12-17 · AI 工程師</time></header>
+<h4>文件屬性由所在資料夾決定，不設負責人</h4>
+<dl><dt>決定</dt><dd>部門節點、可見範圍、類別都從路徑推：GENERAL＝節點底下都讀得到；直接放部門＝這個部門（主管照規則也讀得到）；<code>_機密</code>＝個別授權。每份文件一個資料夾、只放現行版本。</dd>
+<dt>理由</dt><dd>同事 的 OneDrive 已照組織樹排，資料夾本身就表達歸屬與權限，比逐份填欄位好維護。</dd>
+<dt>影響</dt><dd>規則只在 <code>folder_rule.py</code>，還沒跟 同事 確認；盤點表版匯入保留；文件只有資料夾一個來源。</dd>
+<dt>取代</dt><dd>盤點表的「負責人」與逐份標「公開程度」。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-ing">入庫</button><button class="tag" data-go="c-onedrive">文件資料夾</button></div></footer></article>
+
+<article class="adr" id="adr-14"><header><span class="no">ADR-14</span><span class="st ok">已採用</span><time>2026-12-16</time></header>
+<h4>產品規格：料號 × 參數長表，每天從官網同步</h4>
+<dl><dt>決定</dt><dd><code>product</code>＋<code>product_param</code>；16 個參數代碼只能用遷移改。每天依類別抓官網料號搜尋頁，全部解析成功才一次換上，失敗就沿用上一次。問答只查自己的表，不即時連官網。</dd>
+<dt>理由</dt><dd>18 類欄位各不同，長表新增參數不用改表；參數代碼可以當參數帶入固定 SQL。</dd>
+<dt>影響</dt><dd>超過 48 小時沒同步成功 doctor 會提醒；單一料號的問題列「要負責人確認」，不擋整批。</dd></dl>
+<footer>出處：MVP 實作計畫 D2、D5<div class="tags"><button class="tag" data-go="c-site">官網規格頁</button><button class="tag" data-go="c-spec">查規格</button><button class="tag" data-go="c-specs">規格頁</button></div></footer></article>
+
+<article class="adr" id="adr-15"><header><span class="no">ADR-15</span><span class="st ok">已採用</span><time>MVP 實作計畫</time></header>
+<h4>入庫程式和服務放在同一個 repo；資料不進 repo</h4>
+<dl><dt>決定</dt><dd><code>ingest/</code> 與服務同在 <code>itg-workspace</code>。資料本身存在 PostgreSQL、檔案區和 NAS；repo 裡只有示意資料，真題庫也不進 repo。</dd>
+<dt>理由</dt><dd>兩者讀寫同一組資料表，分開會不同步。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-ing">入庫</button></div></footer></article>
+
+<div class="grp"><h3>問答流程與模型</h3><span>ADR-16～21</span></div>
+
+<article class="adr" id="adr-16"><header><span class="no">ADR-16</span><span class="st ok">已採用</span><time>2026-12-10 起</time></header>
+<h4>模型閘道：程式只寫用途，模型和主機由設定決定</h4>
+<dl><dt>決定</dt><dd>走 OpenAI 相容 API（開發 Ollama、正式 vLLM），每個用途可設自己的模型。依對話編號固定送同一台；連續失敗 3 次，30 秒內直接降級；呼叫帶 keep_alive 30 分鐘（12-21）。</dd>
+<dt>理由</dt><dd>換環境、換模型只改設定，程式不用動。</dd>
+<dt>研究中</dt><dd>同事 評估 LiteLLM（只接本地）。若導入放在閘道下面、只改 模型網址設定，限流與切換只交給一層負責；Presidio、Langfuse 先不做。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-gw">模型閘道</button></div></footer></article>
+
+<article class="adr" id="adr-17"><header><span class="no">ADR-17</span><span class="st ok">已採用</span><time>2026-12-21 · AI 工程師</time></header>
+<h4>第 3 步由模型理解意圖，程式只做保證</h4>
+<dl><dt>背景</dt><dd>原本題型由程式規則決定（閒聊短句表、公司的事關鍵字…），「你能回答我什麼」這類問題會落到「找不到」。</dd>
+<dt>決定</dt><dd>每一題呼叫一次 <code>understand_question</code>（溫度 0、限定 JSON），同時得到意圖、改寫後的問題、要記住的習慣、閒聊回覆。程式只檢查改寫沒編出料號或數字、長度、回覆沒有料號金額。</dd>
+<dt>影響</dt><dd>改寫與記住習慣併成一次呼叫；模型沒回應時有料號查規格表、其他找文件；題庫 33 題筆電 33/33。</dd>
+<dt>取代</dt><dd>MVP 計畫 D6「題型由程式決定、模型只交叉檢查」。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="s3">第 3 步</button><button class="tag" data-go="c-intents">意圖</button></div></footer></article>
+
+<article class="adr" id="adr-18"><header><span class="no">ADR-18</span><span class="st ok">已採用</span><time>MVP（M7）</time></header>
+<h4>文件檢索：關鍵字＋向量合併、重排、有門檻，可以降級</h4>
+<dl><dt>決定</dt><dd>先限可讀範圍（查詢條件＋列層級安全再擋一次）。關鍵字前 20＋向量前 20，RRF（k=60）合併；重排最多 30 段，留 0.3 分以上前 3 段；一段都沒有就不呼叫模型。</dd>
+<dt>降級</dt><dd>向量、重排、資料庫各有退路，每次降級寫日誌，答案下方也顯示。</dd>
+<dt>注意</dt><dd>筆電的 Ollama 沒有 <code>/rerank</code>，開發時一直走降級；門檻 0.3 要在服務主機用題庫調。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-search">找段落</button><button class="tag" data-go="c-svc-gpu">服務主機 GPU</button></div></footer></article>
+
+<article class="adr" id="adr-19"><header><span class="no">ADR-19</span><span class="st ok">已採用</span><time>MVP（M8）· 12-19 修訂</time></header>
+<h4>寫答案只根據找到的段落；出處與數字由程式核對</h4>
+<dl><dt>決定</dt><dd>先一句結論再條列，公司的事實標 [1]～[3]；可附一張圖。答案和圖裡的數字都要出現在段落裡；沒過、逾時或模型掛掉就改送原文段落。</dd>
+<dt>12-19</dt><dd>可以混一般知識說明背景，但沒有角標的句子不能有數字、料號、金額、「公司」；不合規只拿掉那一點，不整則退回。</dd>
+<dt>時限</dt><dd>第一個字 10 秒（重試一次）、全部 60 秒；提示詞超過 8,000 token 依序刪段落。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-write">寫答案與檢查</button><button class="tag" data-go="s6">第 6 步</button></div></footer></article>
+
+<article class="adr" id="adr-20"><header><span class="no">ADR-20</span><span class="st ok">已採用</span><time>2026-12-18 · 12-19 修訂</time></header>
+<h4>日常問題可以回答；公司的事只依文件；太籠統先反問</h4>
+<dl><dt>決定</dt><dd>名詞解釋、翻譯、潤飾、Excel 這類問題由模型回答、不附出處。公司的規定、流程、數字、客戶、料號只依文件與規格表。問題太籠統（「怎麼申請」）先反問，最多 3 輪。</dd>
+<dt>12-19</dt><dd>公司的事但文件找不到時，給一般做法（不寫成公司規定）；一般回答不再加「非公司文件」小標。</dd>
+<dt>不變</dt><dd>找不到時不透露文件存在，沒權限的人問也一樣。</dd></dl>
+<footer>出處：一般問題回答規劃（做法 B）<div class="tags"><button class="tag" data-go="c-help">反問與功能說明</button><button class="tag" data-go="c-intents">意圖</button></div></footer></article>
+
+<article class="adr" id="adr-21"><header><span class="no">ADR-21</span><span class="st wait">草稿待覆核</span><time>2026-12-19</time></header>
+<h4>回覆速度：先讓人看到進度，快取只做安全的層</h4>
+<dl><dt>背景</dt><dd>筆電量測文件回答中位數 20.5 秒，時間幾乎都在模型寫字，而且要等全部寫完才顯示。</dd>
+<dt>建議</dt><dd>進度狀態 → 串流＋逐點檢查（要 AI 工程師 決定）→ 改寫只在需要時做 → 控制長度 → 模型常駐。快取做模型前綴、問題向量、身分與可讀範圍、檢索結果（key 含可讀範圍與文件庫版本）；整則答案先不做；語意相似答案不做。用程式記憶體＋PostgreSQL，不另裝 Redis。</dd>
+<dt>已做</dt><dd>模型常駐 30 分鐘；記住習慣併進第 3 步同一次呼叫（12-21）。</dd></dl>
+<footer>出處：回覆速度與快取規劃<div class="tags"><button class="tag" data-go="b-flow">問答 7 步</button><button class="tag" data-go="c-laptop">開發筆電</button></div></footer></article>
+
+<div class="grp"><h3>身分、權限與隱私</h3><span>ADR-22～26</span></div>
+
+<article class="adr" id="adr-22"><header><span class="no">ADR-22</span><span class="st ok">已採用</span><time>2026-12-15</time></header>
+<h4>權限擋在資料庫：組織樹決定誰讀得到什麼</h4>
+<dl><dt>決定</dt><dd>員工讀本部門；主管讀本部門＋下轄；全集團、公司內大家都讀得到；機密個別授權。歸屬有起訖日、代理一定有結束日；停用或沒有有效歸屬就什麼都讀不到。</dd>
+<dt>補充</dt><dd>沒標公開程度的當機密；正式 SSO 前只看全集團（D7）。讀不到的文件一律 404、訊息相同。</dd>
+<dt>理由</dt><dd>寧可看不到，也不要外流；程式寫錯也讀不到別人的資料。</dd>
+<dt>影響</dt><dd>送給模型的只有本人本來就看得到的段落；規則變更有版本、可還原。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-auth">身分與權限</button><button class="tag" data-go="c-t-org">組織資料表</button><button class="tag" data-go="c-t-kb">知識庫資料表</button></div></footer></article>
+
+<article class="adr" id="adr-23"><header><span class="no">ADR-23</span><span class="st wait">程式完成 · 待 MIS</span><time>2026-12-15</time></header>
+<h4>正式身分只認 Teams SSO 權杖；使用者以 Entra oid 為鍵</h4>
+<dl><dt>決定</dt><dd>後端驗簽章、aud、iss、期限、tid、範圍，再用 <code>oid</code> 對人員名單。部門用自訂穩定代碼（例如 <code>DEPT-OPS-SCM</code>）＋別名，吸收 Entra 與資料夾寫法的差異。</dd>
+<dt>理由</dt><dd>名稱會改、各系統寫法不同；穩定代碼才對得上。</dd>
+<dt>需要</dt><dd>MIS 註冊 Entra 應用程式、主機能連 login.microsoftonline.com；人資或 MIS 照格式給人員名單（誰在哪個部門、誰是主管）。</dd></dl>
+<footer>出處：MVP 實作計畫 D8、D14<div class="tags"><button class="tag" data-go="b-entra">Entra ID</button><button class="tag" data-go="b-auth">身分與權限</button></div></footer></article>
+
+<article class="adr" id="adr-24"><header><span class="no">ADR-24</span><span class="st ok">已採用</span><time>2026-12-17 · AI 工程師</time></header>
+<h4>個人化只記偏好與工作習慣，只有本人看得到</h4>
+<dl><dt>決定</dt><dd>記語言、長度、格式、常用產品線與客戶、AI 記得的事；系統裡的資料永遠即時查、不記。列層級安全只讓本人讀，不寫給管理者的函式；自由文字欄位加密。聽到習慣直接記，回答下方可以復原。</dd>
+<dt>影響</dt><dd>個人化失敗照一般方式回答並標降級；帳號停用 30 天後一起清。加密擋得住備份外流與直接連資料庫看表，擋不了同時拿到主機和金鑰的人。</dd></dl>
+<footer>出處：個人化規劃<div class="tags"><button class="tag" data-go="c-personal">個人化</button><button class="tag" data-go="c-me">我的</button></div></footer></article>
+
+<article class="adr" id="adr-25"><header><span class="no">ADR-25</span><span class="st ok">已採用</span><time>MVP（U7）</time></header>
+<h4>管理者只看彙總，看不到個人</h4>
+<dl><dt>決定</dt><dd>管理頁只給管理者名單（之後改 Entra 群組），其他人打網址也是 404；管理者不等於主管。管理 API 先寫稽核，再切到只讀帳號，只能呼叫彙總函式；少於 5 人的部門不列。</dd>
+<dt>影響</dt><dd>「AI 記得的事」不在管理頁；👎 的問答要使用者勾了才給管理員看，送出不能收回。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-admin">管理</button><button class="tag" data-go="c-roles">資料庫帳號</button></div></footer></article>
+
+<article class="adr" id="adr-26"><header><span class="no">ADR-26</span><span class="st ok">已採用</span><time>MVP（M11）</time></header>
+<h4>資料有保存期限，到期由資料庫清除</h4>
+<dl><dt>決定</dt><dd>對話 180 天、行為紀錄 180 天、稽核 1 年、停用帳號 30 天後清；文件回報不自動刪。稽核只能透過專用的清理函式刪，資料庫另外擋「至少 1 年」，設定改錯也刪不到。</dd>
+<dt>影響</dt><dd><code>itg-worker purge</code> 用維護帳號、一個交易做完；排程等服務主機上架才註冊。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-retain">保存期限</button><button class="tag" data-go="b-ing">背景工作</button></div></footer></article>
+
+<div class="grp"><h3>系統串接與業務模組</h3><span>ADR-27～28</span></div>
+
+<article class="adr" id="adr-27"><header><span class="no">ADR-27</span><span class="st ok">已採用</span><time>2026-12-11</time></header>
+<h4>TT 經 UiPath 串接；寫入一定先擬草稿、本人確認</h4>
+<dl><dt>決定</dt><dd>公司已買 UiPath，TT（ERP）透過 UiPath 或系統介面接：Alpha 只讀快照，Beta 才寫入。寄信、寫入 TT 一定先擬草稿、本人按確認才執行；刪除資料、付款 AI 不能做。</dd>
+<dt>影響</dt><dd>TT 串接不再列為主要風險；但需要熟悉 TT 資料結構與 UiPath 的人力。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-tt">TT · UiPath</button><button class="tag" data-go="c-snap">業務快照</button></div></footer></article>
+
+<article class="adr" id="adr-28"><header><span class="no">ADR-28</span><span class="st wait">第一階段完成 · 待覆核</span><time>2026-12-18 · AI 工程師</time></header>
+<h4>配料：客服分貨、從首頁進入，AI 只補規則讀不出的句子</h4>
+<dl><dt>決定</dt><dd>客服確認工廠回覆、分貨、出貨；業務只看自己的客戶、要調整就留言。不另開分頁（Teams 分頁寫在 manifest、每人一樣），從各角色首頁進入；新增客服角色。工廠交期先用規則讀，讀不出的才請本機模型照原句抄，客服照樣確認。催工廠的信不會寄出。</dd>
+<dt>假設</dt><dd>週別用 ISO 週、只收分貨表有管的料號、每家工廠只有最新一份回覆能確認（待客服確認）。</dd>
+<dt>影響</dt><dd>A1–A8 在 <code>allocation-stage1</code> 分支（未 push）；Teams 推播等 App 上架。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-alloc">配料畫面</button><button class="tag" data-go="c-allocb">配料行為</button><button class="tag" data-go="c-files">上傳檔</button></div></footer></article>
+
+<div class="grp"><h3>開發方法</h3><span>ADR-29～30</span></div>
+
+<article class="adr" id="adr-29"><header><span class="no">ADR-29</span><span class="st ok">已採用</span><time>2026-12-14 · 12-17</time></header>
+<h4>先寫規劃給 AI 工程師 覆核；分階段做，每階段停下來檢視</h4>
+<dl><dt>決定</dt><dd>規劃類工作先整理成文件，AI 工程師 確認後才寫程式、跑模型。實作分階段，每階段做完就停，給 AI 工程師 看過才繼續；配料用進度面板即時顯示每一步。</dd>
+<dt>影響</dt><dd>這份架構圖也照這個流程：團隊檢視後再改成定案版本。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-qa">品質</button></div></footer></article>
+
+<article class="adr" id="adr-30"><header><span class="no">ADR-30</span><span class="st ok">已採用</span><time>2026-12-15（D13）</time></header>
+<h4>MVP 不導入 SpecEngine；規則寫成測試並標出處</h4>
+<dl><dt>決定</dt><dd>MVP 規則在設計文件已定案，不再走一輪選擇題與流程圖。借兩個做法：測試標規則編號與設計出處；測試和程式對不上時不改測試讓它過，要改先說明。</dd>
+<dt>現況</dt><dd>下一階段的部門用語已用 SpecEngine 釐清（TERMS_IN_ANSWERS，流程審查通過）。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="c-personal">個人化</button></div></footer></article>
+
+</div>
+</section>
+
+</div><!-- /world -->
+
+<div class="tools" role="toolbar" aria-label="縮放">
+<button id="zo" aria-label="縮小">−</button><span id="zl">100%</span><button id="zi" aria-label="放大">＋</button><span class="sep"></span>
+<button data-lv="0" title="按 1">全貌</button><button data-lv="1" title="按 2">子系統</button><button data-lv="2" title="按 3">模組</button><button data-lv="3" title="按 4">細節</button>
+</div>
+<svg id="mm" aria-label="小地圖，點一下移到那裡"></svg>
+</div>
+</div>
+
+<script>
+{
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const vp=$('#vp'),W=$('#world'),svg=$('#edges'),eg=$('#eg'),mm=$('#mm'),zl=$('#zl');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MIN=0.03,MAX=3,LV=[0,0.24,0.5,1],T1=0.18,T2=0.4,T3=0.75;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let s=1,x=0,y=0,WW=1000,WH=1000,anim=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function measure(){
+  let r=0,b=0;
+  for(const el of W.children){if(el===svg)continue;r=Math.max(r,el.offsetLeft+el.offsetWidth);b=Math.max(b,el.offsetTop+el.offsetHeight)}
+  WW=r+200;WH=b+200;W.style.width=WW+'px';W.style.height=WH+'px';
+  svg.setAttribute('width',WW);svg.setAttribute('height',WH);svg.setAttribute('viewBox',`0 0 ${WW} ${WH}`);
+}
+function box(el){if(raf)frame();const a=el.getBoundingClientRect(),o=W.getBoundingClientRect();return{x:(a.left-o.left)/s,y:(a.top-o.top)/s,w:a.width/s,h:a.height/s}}
+function level(){return s<T1?0:s<T2?1:s<T3?2:3}
+/* 效能：移動中只改 transform（交給 GPU），字級變數 --k 等停下來再更新，避免整張圖每格重排 */
+let raf=0,settleT=0,kSet='',Lset=-1,clsSet=null,zlSet='',VR=null;
+function apply(){if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){
+  if(raf){cancelAnimationFrame(raf);raf=0}
+  W.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  if(!W.classList.contains('moving'))W.classList.add('moving');
+  const cls=(s<T1?'lo':'')+(s>=T2?'m':'')+(s>=T3?'d':'');
+  if(cls!==clsSet){clsSet=cls;W.classList.toggle('lo',s<T1);W.classList.toggle('m',s>=T2);W.classList.toggle('d',s>=T3)}
+  const z=Math.round(s*100)+'%';if(z!==zlSet){zlSet=z;zl.textContent=z}
+  const L=level();if(L!==Lset){Lset=L;$$('.tools [data-lv]').forEach(b=>b.classList.toggle('on',+b.dataset.lv===L))}
+  let g=40*s;while(g<18)g*=2;while(g>72)g/=2;
+  vp.style.backgroundSize=g+'px '+g+'px';vp.style.backgroundPosition=x+'px '+y+'px';
+  mini();
+  clearTimeout(settleT);settleT=setTimeout(settle,160);
+}
+function settle(){
+  clearTimeout(settleT);
+  const k=(1/s).toFixed(3);if(k!==kSet){kSet=k;W.style.setProperty('--k',k)}
+  W.classList.remove('moving');
+}
+function view(){return VR||(VR=vp.getBoundingClientRect())}
+function zoomAt(cx,cy,ns){ns=clamp(ns,MIN,MAX);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply()}
+function fitS(){const r=view();return Math.min(r.width/WW,r.height/WH)*0.96}
+function go(ts,cx,cy){ // animate to scale ts centered on world point cx,cy
+  cancelAnimationFrame(anim);const r=view(),s0=s,c0x=(r.width/2-x)/s,c0y=(r.height/2-y)/s,t0=performance.now(),D=RM?0:520;
+  const step=t=>{let k=D?clamp((t-t0)/D,0,1):1;k=1-(1-k)**3;const sc=s0*(ts/s0)**k;s=sc;x=r.width/2-(c0x+(cx-c0x)*k)*sc;y=r.height/2-(c0y+(cy-c0y)*k)*sc;frame();if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+function fit(){go(fitS(),WW/2,WH/2)}
+function fly(el){
+  const b=box(el),r=view(),t0=el.closest('.card,.box,.zone,.adr')||el;
+  const floor=t0.classList.contains('zone')&&t0.id!=='adrs'?0:t0.classList.contains('box')?T1+0.04:t0.classList.contains('zone')?T2+0.06:T3+0.05;
+  const ts=clamp(Math.max(floor,Math.min(r.width/(b.w*1.15),r.height/(b.h*1.15))),MIN,1.3);
+  const m=24/ts,cx=b.w*ts>r.width?b.x-m+r.width/2/ts:b.x+b.w/2,cy=b.h*ts>r.height?b.y-m+r.height/2/ts:b.y+b.h/2;
+  go(ts,cx,cy);
+  const t=el.closest('.card,.box,.zone,.adr')||el;t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');
+}
+function setLevel(L){if(L===0)return fit();const r=view();go(LV[L],(r.width/2-x)/s,(r.height/2-y)/s)}
+
+/* edges: from, to, label, fromSide, toSide, fromFrac, toFrac, dashed */
+const E=[
+['b-tab','b-api','HTTPS · 每次帶 Entra 權杖','b','t',.5,.5],
+['b-entra','b-auth','簽章金鑰（JWKS）','b','t',.5,.5],
+['b-api','b-auth','驗權杖、算可讀範圍','r','l',.5,.5],
+['b-api','b-flow','問一題、請 AI 回答','b','t',.5,.5],
+['b-flow','b-beh','依意圖呼叫共用行為','b','t',.5,.5],
+['b-flow','b-gw','理解、寫答案（用途名稱）','r','l',.5,.22],
+['b-beh','b-gw','向量、重排、交期讀取','r','l',.5,.78],
+['b-beh','b-data','固定 SQL · 列層級安全','b','t',.68,.5],
+['b-ing','b-data','文件、段落、向量、規格、組織','r','l',.6,.4],
+['b-gw','z-model','OpenAI 相容 API','b','t',.5,.5],
+['c-onedrive','b-ing','掃描資料夾','t','b',.5,.3],
+['c-site','b-ing','每天同步規格','t','b',.5,.72],
+['c-tt','b-data','TT 快照（Alpha · 經 UiPath）','t','b',.5,.28,1],
+['b-data','c-nas','每天備份','b','t',.8,.5,1]];
+const N={t:[0,-1],b:[0,1],l:[-1,0],r:[1,0]};
+function pt(b,sd,f){return sd==='t'?[b.x+b.w*f,b.y]:sd==='b'?[b.x+b.w*f,b.y+b.h]:sd==='l'?[b.x,b.y+b.h*f]:[b.x+b.w,b.y+b.h*f]}
+function draw(){
+  let h='';
+  for(const [a,b,lab,sa,sb,fa,fb,dash] of E){
+    const A=document.getElementById(a),B=document.getElementById(b);if(!A||!B)continue;
+    const p=pt(box(A),sa,fa),q=pt(box(B),sb,fb),d=Math.max(90,Math.hypot(q[0]-p[0],q[1]-p[1])*0.38);
+    const c1=[p[0]+N[sa][0]*d,p[1]+N[sa][1]*d],c2=[q[0]+N[sb][0]*(d+30),q[1]+N[sb][1]*(d+30)];
+    const m=[(p[0]+3*c1[0]+3*c2[0]+q[0])/8,(p[1]+3*c1[1]+3*c2[1]+q[1])/8];
+    const qe=[q[0]+N[sb][0]*14,q[1]+N[sb][1]*14];
+    h+=`<path class="${dash?'dash':''}" d="M${p} C${c1} ${c2} ${qe}" marker-end="url(#${dash?'arrowd':'arrow'})"/>`;
+    h+=`<text class="${dash?'dash':''}" x="${m[0]+16}" y="${m[1]+10}">${esc(lab)}</text>`;
+  }
+  eg.innerHTML=h;
+}
+
+/* minimap */
+let MB=[];
+function buildMini(){
+  MB=$$('.zone').map(z=>box(z));
+  mm.setAttribute('viewBox',`0 0 ${WW} ${WH}`);
+  mm.innerHTML=MB.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="60"/>`).join('')+'<rect class="v" id="mv"/>';
+}
+function mini(){
+  const v=document.getElementById('mv');if(!v)return;const r=view();
+  v.setAttribute('x',-x/s);v.setAttribute('y',-y/s);v.setAttribute('width',r.width/s);v.setAttribute('height',r.height/s);
+}
+mm.addEventListener('pointerdown',e=>{const r=mm.getBoundingClientRect();const wx=(e.clientX-r.left)/r.width*WW,wy=(e.clientY-r.top)/r.height*WH;go(s,wx,wy);e.stopPropagation()});
+
+/* side panel */
+const items=$$('[data-toc]').map(el=>({el,id:el.id,t:el.dataset.toc,lv:+el.dataset.lv||1,txt:el.textContent.toLowerCase()}));
+const adrs=$$('.adr').map(el=>({el,id:el.id,no:el.querySelector('.no').textContent,t:el.querySelector('h4').textContent,st:el.querySelector('.st').outerHTML,txt:el.textContent.toLowerCase()}));
+function renderSide(q){
+  q=(q||'').trim().toLowerCase();
+  const ti=items.filter(i=>!q||i.txt.includes(q)),ai=adrs.filter(a=>!q||a.txt.includes(q));
+  $('#toc').innerHTML=ti.map(i=>`<li class="l${i.lv}"><button data-go="${esc(i.id)}"><span class="t">${esc(i.t)}</span></button></li>`).join('')||'<li class="empty">沒有符合的元件</li>';
+  $('#adl').innerHTML=ai.map(a=>`<li><button data-go="${esc(a.id)}"><span class="n">${esc(a.no)}</span><span class="t">${esc(a.t)}</span></button></li>`).join('')||'<li class="empty">沒有符合的決策</li>';
+}
+$('#q').addEventListener('input',e=>renderSide(e.target.value));
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#side li button');if(b)b.click()}});
+$('#tg').addEventListener('click',()=>document.body.classList.toggle('np'));
+
+/* jump links anywhere */
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(!g)return;
+  const el=document.getElementById(g.dataset.go);if(!el)return;
+  e.preventDefault();fly(el);
+  try{history.replaceState(null,'','#'+g.dataset.go)}catch(_){}
+  if(innerWidth<=900&&g.closest('#side'))document.body.classList.add('np');
+});
+$$('.tools [data-lv]').forEach(b=>b.addEventListener('click',()=>setLevel(+b.dataset.lv)));
+$('#zi').addEventListener('click',()=>{const r=view();zoomAt(r.width/2,r.height/2,s*1.4)});
+$('#zo').addEventListener('click',()=>{const r=view();zoomAt(r.width/2,r.height/2,s/1.4)});
+
+/* pan, zoom, pinch */
+const P=new Map();let drag=null,pinch=null,moved=false;
+vp.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.tools,#mm'))return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  cancelAnimationFrame(anim);
+  P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===1){drag={x:e.clientX,y:e.clientY,ox:x,oy:y,id:e.pointerId};moved=false}
+  else if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s0:s};drag=null;moved=true}
+});
+vp.addEventListener('pointermove',e=>{
+  if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&P.size===2){const [a,b]=[...P.values()],r=view();zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,pinch.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!moved&&Math.hypot(dx,dy)>5){moved=true;vp.classList.add('grab');try{vp.setPointerCapture(e.pointerId)}catch(_){}}
+    if(moved){x=drag.ox+dx;y=drag.oy+dy;apply()}}
+});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size){drag=null;vp.classList.remove('grab')}};
+vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+vp.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+/* 滑鼠滾輪一格：Firefox 用行為單位；Chrome／Edge 的 wheelDelta 是 120 的倍數、只有縱向、且一次跳很大。
+   觸控板雙指滑動是一連串小位移，一律當平移。 */
+let wMode='pan',wLast=0;
+function isNotch(e,dx,dy){
+  if(e.deltaMode===1)return true;
+  if(dx!==0)return false;
+  const wd=e.wheelDeltaY;
+  return Math.abs(dy)>=50&&(wd===undefined||(wd!==0&&wd%120===0));
+}
+vp.addEventListener('wheel',e=>{
+  e.preventDefault();cancelAnimationFrame(anim);const r=view(),cx=e.clientX-r.left,cy=e.clientY-r.top;
+  const dy=e.deltaMode===1?e.deltaY*33:e.deltaY,dx=e.deltaMode===1?e.deltaX*33:e.deltaX;
+  if(e.ctrlKey){zoomAt(cx,cy,s*Math.exp(-dy*0.01));return} // 觸控板雙指捏合
+  const now=performance.now();
+  if(now-wLast>220)wMode=isNotch(e,dx,dy)?'zoom':'pan'; // 新手勢：看第一個事件決定
+  else if(wMode==='zoom'&&dx!==0)wMode='pan';              // 出現橫向位移一定是觸控板
+  wLast=now;
+  if(wMode==='pan'&&!e.shiftKey){x-=dx;y-=dy;apply()}else zoomAt(cx,cy,s*Math.exp(-dy*0.0016));
+},{passive:false});
+vp.addEventListener('dblclick',e=>{const t=e.target.closest('.card,.box,.zone,.adr');if(t&&!e.target.closest('.tools'))fly(t)});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea'))return;const r=view();
+  const k=e.key;
+  if(k==='+'||k==='=')zoomAt(r.width/2,r.height/2,s*1.3);
+  else if(k==='-'||k==='_')zoomAt(r.width/2,r.height/2,s/1.3);
+  else if(k==='0')fit();
+  else if(k>='1'&&k<='4')setLevel(+k-1);
+  else if(k.startsWith('Arrow')){const d=120;x+=k==='ArrowLeft'?d:k==='ArrowRight'?-d:0;y+=k==='ArrowUp'?d:k==='ArrowDown'?-d:0;apply()}
+  else return;
+  e.preventDefault();
+});
+new ResizeObserver(()=>{VR=null;apply()}).observe(vp);addEventListener('resize',()=>{VR=null;apply()});
+
+for(const el of [vp,$('.main'),document.body,document.documentElement])el.addEventListener('scroll',()=>{el.scrollTop=0;el.scrollLeft=0});
+function unscroll(){for(const el of [vp,$('.main')]){el.scrollTop=0;el.scrollLeft=0}}
+function openHash(){unscroll();const id=decodeURIComponent(location.hash.slice(1));const el=id&&document.getElementById(id);if(el)fly(el)}
+addEventListener('hashchange',openHash);
+
+function init(){
+  W.style.transform='none';s=1;x=0;y=0;
+  measure();draw();buildMini();
+  s=fitS();const r=view();x=(r.width-WW*s)/2;y=(r.height-WH*s)/2;frame();settle();
+}
+
+/* 完成度：只填最底層；有下層的模組與區域由程式平均。改數字只改這裡。 */
+const PCT={
+ 'b-bot':[20,'下一階段；要 MIS 開對外端點'],
+ 'b-pkg':[50,'開發版可用；上架要 MIS 開權限'],
+ 'c-home':[80],'c-chat':[80],'c-specs':[80],'c-docs':[80],
+ 'c-todo':[50,'配料提醒是真資料，其他待辦仍是示意'],
+ 'c-me':[80],'c-admin':[80],
+ 'c-alloc':[80,'第一階段完成，待覆核'],
+ 'b-entra':[50,'程式已完成；要 MIS 註冊應用程式'],
+ 'c-fe':[80],'c-api-chat':[80],'c-api-other':[80],
+ 'b-auth':[80],
+ 'c-intents':[80],
+ 'c-engine':[50,'問答流程完成；寄信是示意，草稿確認、寫入 TT 在 Beta'],
+ 'b-gw':[80,'正式機的重排服務還沒架'],
+ 'c-search':[80],'c-spec':[80],'c-write':[80],'c-help':[80],
+ 'c-personal':[80,'部門用語還在釐清'],
+ 'c-allocb':[80],
+ 'b-ing':[80,'背景排程等服務主機上架才註冊'],
+ 'c-t-org':[80],'c-t-kb':[80],'c-t-spec':[80],'c-t-plat':[80],'c-t-me':[80],'c-t-alloc':[80],'c-roles':[80],'c-retain':[80],
+ 'c-onedrive':[50,'用示意資料夾；還沒接真的部門資料夾'],
+ 'c-site':[80],
+ 'c-tt':[20,'Alpha 才接；TT 版本與介面待確認'],
+ 'c-files':[80,'配料第一階段用上傳'],
+ 'c-eip':[0,'Alpha 之後'],
+ 'c-nas':[20,'候選機型評估中'],
+ 'c-gitlab':[50,'暫時跑在筆電'],
+ 'c-ca':[80],
+ 'c-mon':[20,'草案'],
+ 'c-qa':[80],
+ 'c-laptop':[100,'開發環境使用中'],
+ 'c-svc-gpu':[50,'已採購，待上架'],
+ 'c-ai':[20,'規格與採購評估中']};
+function pgStage(v){return v>=100?['正式使用中','--pg3']:v>=80?['可展示','--pg2']:v>=50?['開發中','--pg1']:v>=20?['規劃中','--pg0']:['未開始','--pg0']}
+function pgBar(v,note,n){
+  const [lab,c]=pgStage(v),d=document.createElement('div');d.className='pg';d.style.setProperty('--pc',`var(${c})`);d.style.setProperty('--p',v+'%');
+  d.title=`完成度 ${v}%（${lab}）`+(n?`；底下 ${n} 項的平均`:'')+(note?`。${note}`:'');
+  d.innerHTML=`<span class="lab">${v}%<small>${esc(n?'完成度':lab)}</small></span><span class="pgb"><i></i></span>`;return d}
+const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+const PV={};
+function pgOf(el){
+  if(PV[el.id]!==undefined)return PV[el.id];
+  let v;
+  if(PCT[el.id])v=PCT[el.id][0];
+  else if(el.classList.contains('box')){const cs=$$(`#${el.id} .card[data-toc]`);v=cs.length?avg(cs.map(pgOf)):null}
+  else if(el.classList.contains('zone')){const bs=$$(`#${el.id} .box[data-toc]`).filter(b=>!b.parentElement.closest('.box'));v=bs.length?avg(bs.map(pgOf)):null}
+  return PV[el.id]=v;
+}
+function addPct(){
+  const zs=$$('.zone[data-toc]').filter(z=>z.querySelector('.box[data-toc]'));
+  for(const el of $$('.card[data-toc],.box[data-toc]').concat(zs)){
+    const v=pgOf(el);if(v==null)continue;
+    const n=PCT[el.id]?0:el.classList.contains('zone')?$$(`#${el.id} .box[data-toc]`).filter(b=>!b.parentElement.closest('.box')).length:$$(`#${el.id} .card[data-toc]`).length;
+    const note=PCT[el.id]&&PCT[el.id][1];
+    const head=el.querySelector(':scope > .ch, :scope > .bh, :scope > .zh');if(head)head.appendChild(pgBar(v,note,n));
+    const ov=el.querySelector(':scope > .ov');if(ov)ov.appendChild(pgBar(v,note,n));
+  }
+  const all=$('#pg-all');if(all)all.textContent=avg(zs.map(pgOf))+'%';
+}
+addPct();
+if(innerWidth<=900)document.body.classList.add('np');
+renderSide('');
+init();openHash();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const cs=s,cx=x,cy=y;W.style.transform='none';s=1;x=0;y=0;measure();draw();buildMini();s=cs;x=cx;y=cy;frame();settle()});
+}
+</script>
+</body>
+</html>
