@@ -29,6 +29,7 @@ button{font:inherit;color:inherit}
 body.np .main{grid-template-columns:0 minmax(0,1fr)}
 .side{border-right:1px solid var(--line);overflow:auto;padding:12px;background:var(--bg);min-height:0}
 body.np .side{display:none}
+#vp{grid-column:-2/-1}
 .side input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .side input:focus-visible{outline:2px solid var(--co)}
 .side h2{font:600 13px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--mute);margin:16px 4px 6px}
@@ -730,7 +731,7 @@ function measure(){
 function box(el){if(raf)frame();const a=el.getBoundingClientRect(),o=W.getBoundingClientRect();return{x:(a.left-o.left)/s,y:(a.top-o.top)/s,w:a.width/s,h:a.height/s}}
 function level(){return s<T1?0:s<T2?1:s<T3?2:3}
 /* 效能：移動中只改 transform（交給 GPU），字級變數 --k 等停下來再更新，避免整張圖每格重排 */
-let raf=0,settleT=0,kSet='',Lset=-1,clsSet=null,zlSet='',VR=null;
+let auto=true,raf=0,settleT=0,kSet='',Lset=-1,clsSet=null,zlSet='',VR=null;
 function apply(){if(!raf)raf=requestAnimationFrame(frame)}
 function frame(){
   if(raf){cancelAnimationFrame(raf);raf=0}
@@ -740,7 +741,7 @@ function frame(){
   if(cls!==clsSet){clsSet=cls;W.classList.toggle('lo',s<T1);W.classList.toggle('m',s>=T2);W.classList.toggle('d',s>=T3)}
   const z=Math.round(s*100)+'%';if(z!==zlSet){zlSet=z;zl.textContent=z}
   const L=level();if(L!==Lset){Lset=L;$$('.tools [data-lv]').forEach(b=>b.classList.toggle('on',+b.dataset.lv===L))}
-  let g=40*s;while(g<18)g*=2;while(g>72)g/=2;
+  let g=40*s;if(!(g>0)||!isFinite(g))g=40;while(g<18)g*=2;while(g>72)g/=2;
   vp.style.backgroundSize=g+'px '+g+'px';vp.style.backgroundPosition=x+'px '+y+'px';
   mini();
   clearTimeout(settleT);settleT=setTimeout(settle,160);
@@ -751,10 +752,10 @@ function settle(){
   W.classList.remove('moving');
 }
 function view(){return VR||(VR=vp.getBoundingClientRect())}
-function zoomAt(cx,cy,ns){ns=clamp(ns,MIN,MAX);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply()}
-function fitS(){const r=view();return Math.min(r.width/WW,r.height/WH)*0.96}
+function zoomAt(cx,cy,ns){auto=false;ns=clamp(ns,MIN,MAX);x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;apply()}
+function fitS(){const r=view(),v=Math.min(r.width/WW,r.height/WH)*0.96;return v>0&&isFinite(v)?clamp(v,MIN,MAX):MIN}
 function go(ts,cx,cy){ // animate to scale ts centered on world point cx,cy
-  cancelAnimationFrame(anim);const r=view(),s0=s,c0x=(r.width/2-x)/s,c0y=(r.height/2-y)/s,t0=performance.now(),D=RM?0:520;
+  auto=false;cancelAnimationFrame(anim);const r=view(),s0=s,c0x=(r.width/2-x)/s,c0y=(r.height/2-y)/s,t0=performance.now(),D=RM?0:520;
   const step=t=>{let k=D?clamp((t-t0)/D,0,1):1;k=1-(1-k)**3;const sc=s0*(ts/s0)**k;s=sc;x=r.width/2-(c0x+(cx-c0x)*k)*sc;y=r.height/2-(c0y+(cy-c0y)*k)*sc;frame();if(k<1)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
 }
@@ -854,7 +855,7 @@ vp.addEventListener('pointermove',e=>{
   if(pinch&&P.size===2){const [a,b]=[...P.values()],r=view();zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,pinch.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!moved&&Math.hypot(dx,dy)>5){moved=true;vp.classList.add('grab');try{vp.setPointerCapture(e.pointerId)}catch(_){}}
-    if(moved){x=drag.ox+dx;y=drag.oy+dy;apply()}}
+    if(moved){auto=false;x=drag.ox+dx;y=drag.oy+dy;apply()}}
 });
 const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size){drag=null;vp.classList.remove('grab')}};
 vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
@@ -876,7 +877,7 @@ vp.addEventListener('wheel',e=>{
   if(now-wLast>220)wMode=isNotch(e,dx,dy)?'zoom':'pan'; // 新手勢：看第一個事件決定
   else if(wMode==='zoom'&&dx!==0)wMode='pan';              // 出現橫向位移一定是觸控板
   wLast=now;
-  if(wMode==='pan'&&!e.shiftKey){x-=dx;y-=dy;apply()}else zoomAt(cx,cy,s*Math.exp(-dy*0.0016));
+  if(wMode==='pan'&&!e.shiftKey){auto=false;x-=dx;y-=dy;apply()}else zoomAt(cx,cy,s*Math.exp(-dy*0.0016));
 },{passive:false});
 vp.addEventListener('dblclick',e=>{const t=e.target.closest('.card,.box,.zone,.adr');if(t&&!e.target.closest('.tools'))fly(t)});
 document.addEventListener('keydown',e=>{
@@ -886,11 +887,11 @@ document.addEventListener('keydown',e=>{
   else if(k==='-'||k==='_')zoomAt(r.width/2,r.height/2,s/1.3);
   else if(k==='0')fit();
   else if(k>='1'&&k<='4')setLevel(+k-1);
-  else if(k.startsWith('Arrow')){const d=120;x+=k==='ArrowLeft'?d:k==='ArrowRight'?-d:0;y+=k==='ArrowUp'?d:k==='ArrowDown'?-d:0;apply()}
+  else if(k.startsWith('Arrow')){const d=120;x+=k==='ArrowLeft'?d:k==='ArrowRight'?-d:0;y+=k==='ArrowUp'?d:k==='ArrowDown'?-d:0;auto=false;apply()}
   else return;
   e.preventDefault();
 });
-new ResizeObserver(()=>{VR=null;apply()}).observe(vp);addEventListener('resize',()=>{VR=null;apply()});
+new ResizeObserver(()=>{VR=null;if(auto)fitNow();else apply()}).observe(vp);addEventListener('resize',()=>{VR=null;apply()});
 
 for(const el of [vp,$('.main'),document.body,document.documentElement])el.addEventListener('scroll',()=>{el.scrollTop=0;el.scrollLeft=0});
 function unscroll(){for(const el of [vp,$('.main')]){el.scrollTop=0;el.scrollLeft=0}}
@@ -898,10 +899,11 @@ function openHash(){unscroll();const id=decodeURIComponent(location.hash.slice(1
 addEventListener('hashchange',openHash);
 
 function init(){
-  W.style.transform='none';s=1;x=0;y=0;
+  W.style.transform='none';s=1;x=0;y=0;VR=null;
   measure();draw();buildMini();
-  s=fitS();const r=view();x=(r.width-WW*s)/2;y=(r.height-WH*s)/2;frame();settle();
+  fitNow();
 }
+function fitNow(){s=fitS();const r=view();x=(r.width-WW*s)/2;y=(r.height-WH*s)/2;frame();settle()}
 
 /* 完成度：只填最底層；有下層的模組與區域由程式平均。改數字只改這裡。 */
 const PCT={
