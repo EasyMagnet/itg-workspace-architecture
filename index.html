@@ -450,6 +450,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <div class="ov"><h2>模型服務</h2><p>理解問題、寫字、向量、重排。全部在公司主機。</p><span class="st wait">AI 主機評估中</span></div>
 <div class="zh"><h2>模型服務</h2><span class="st wait">AI 主機評估中</span></div>
 <div style="display:grid;gap:36px">
+<div class="box ghost" id="c-litellm" data-toc="LiteLLM（研究中）" data-lv="2"><div class="bh"><h3>LiteLLM · 模型代理</h3><span class="st wait">研究中 · 同事</span></div><p class="bd lv2">評估要不要在模型閘道和模型之間加一層 LiteLLM，統一管限流、預算和用量。只接公司內的本地模型，不接雲端。</p><div class="lv3"><ul><li>若導入：模型閘道 → LiteLLM → Ollama／vLLM；程式只改模型網址設定，不改程式</li><li>要回答：怎麼架（要不要 PostgreSQL、Redis）、依人或部門限流與預算、模型掛掉自動切換、每人／每部門 token 用量、有哪些坑</li><li>切換與斷路器只交給一層負責，不跟模型閘道重疊</li><li>不做：雲端備援（真實文件不送雲端）、Presidio、Langfuse；題庫跑分沿用既有的評測工具</li><li>交付：照做就能架起來的說明，加上值不值得用的建議</li></ul></div><div class="tags"><button class="tag" data-go="adr-16">ADR-16</button><button class="tag" data-go="adr-01">ADR-01</button><button class="tag" data-go="b-gw">模型閘道</button></div></div>
 <div class="box" id="c-laptop" data-toc="開發筆電 Ollama" data-lv="2"><div class="bh"><h3>開發筆電 · Ollama</h3><span class="st tmp">開發用</span></div><p class="bd lv2">只聽 127.0.0.1，只用示意或公開資料。</p><div class="lv3"><table><tr><td>gemma4:12b</td><td>12～13 tok/s，日常開發預設</td></tr><tr><td>gpt-oss:20b</td><td>13～14 tok/s，測 agent 與工具呼叫</td></tr><tr><td>gemma4:31b</td><td>6.8 tok/s，只確認回答品質</td></tr><tr><td>bge-m3</td><td>向量</td></tr></table>4-bit 量化、筆電內顯，不能做效能測試。文件回答中位數 20.5 秒（12-19 量測）。</div></div>
 <div class="box" id="c-svc-gpu" data-toc="服務主機 GPU" data-lv="2"><div class="bh"><h3>服務主機 GPU</h3><span class="st wait">待上架</span></div><p class="bd lv2">GPU 伺服器（32 GB 顯示卡）：小模型、向量、重排。</p><div class="lv3">要補：2 顆 NVMe 做 RAID 1（必要）、記憶體 64→128 GB（建議）。重排要另架支援 <code>/rerank</code> 的服務（llama.cpp、vLLM 或 TEI）。</div><div class="tags"><button class="tag" data-go="adr-09">ADR-09</button></div></div>
 <div class="box ghost" id="c-ai" data-toc="AI 主機（大模型）" data-lv="2"><div class="bh"><h3>AI 主機 · vLLM</h3><span class="st wait">規格與採購評估中</span></div><p class="bd lv2">大模型（正式計畫 Gemma4-31b）。開前綴快取、預先載入。</p><div class="lv3">機型與顯示卡張數評估中，待主管回覆。</div><div class="tags"><button class="tag" data-go="adr-09">ADR-09</button><button class="tag" data-go="adr-01">ADR-01</button></div></div>
@@ -950,6 +951,7 @@ const PCT={
  'c-ca':[80],
  'c-mon':[20,'草案'],
  'c-qa':[80],
+ 'c-litellm':[20,'同事 研究中；只接本地模型'],
  'c-laptop':[100,'開發環境使用中'],
  'c-svc-gpu':[50,'已採購，待上架'],
  'c-ai':[20,'規格與採購評估中']};
