@@ -291,7 +291,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 </section>
 
 <section class="box" id="b-auth" data-toc="身分與權限" data-lv="2">
-<div class="bh"><h3>身分與權限</h3><span class="st ok">完成</span><code>auth/</code><button class="tag" data-go="adr-22">ADR-22</button><button class="tag" data-go="adr-23">ADR-23</button></div>
+<div class="bh"><h3>身分與權限</h3><span class="st ok">完成</span><code>auth/</code><button class="tag" data-go="adr-22">ADR-22</button><button class="tag" data-go="adr-23">ADR-23</button><button class="tag" data-go="adr-31">ADR-31</button></div>
 <p class="bd lv2">Teams 身分 → 人員名單 → 部門樹 → 可讀範圍。</p>
 <div class="lv3"><ul>
 <li><b>identity.py</b>：開發模式用示意人物；正式模式只認 SSO 權杖，開發用標頭一律無效</li>
@@ -382,7 +382,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 </section>
 
 <section class="box" id="b-ing" data-toc="入庫與背景工作" data-lv="2">
-<div class="bh"><h3>入庫與背景工作</h3><span class="st ok">可展示</span><code>ingest/ · worker/ · devtools/</code><button class="tag" data-go="adr-13">ADR-13</button><button class="tag" data-go="adr-15">ADR-15</button></div>
+<div class="bh"><h3>入庫與背景工作</h3><span class="st ok">可展示</span><code>ingest/ · worker/ · devtools/</code><button class="tag" data-go="adr-13">ADR-13</button><button class="tag" data-go="adr-32">ADR-32</button><button class="tag" data-go="adr-15">ADR-15</button></div>
 <p class="bd lv2">資料進來的地方：文件、官網規格、組織名單；加上到期清理。</p>
 <div class="lv3">
 <p><b>文件入庫</b>（<code>itg-ingest folders</code>）</p>
@@ -474,8 +474,8 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 
 <!-- ===== ADR board ===== -->
 <section class="zone" id="adrs" data-toc="決策紀錄（ADR）" data-lv="1">
-<div class="ov"><h2>決策紀錄</h2><p>30 個架構決定，依類別排。每張寫背景、決定、理由、影響，以及跟哪些元件有關。</p></div>
-<div class="zh"><h2>決策紀錄（ADR）</h2><p>狀態以 2026-12-21 為準。標 <span class="st wait" style="font-size:24px">推論</span> 的是整理時補上的理由，檢視時請確認。新決定接著編號，舊的不刪、改標「已取代」。</p></div>
+<div class="ov"><h2>決策紀錄</h2><p>32 個架構決定，依類別排。每張寫背景、決定、理由、影響，以及跟哪些元件有關。</p></div>
+<div class="zh"><h2>決策紀錄（ADR）</h2><p>狀態以 2026-12-22 為準。標 <span class="st wait" style="font-size:24px">推論</span> 的是整理時補上的理由，檢視時請確認。新決定接著編號，舊的不刪、改標「已取代」。</p></div>
 <div class="adrg">
 
 <div class="grp"><h3>原則與範圍</h3><span>ADR-01～05</span></div>
@@ -547,7 +547,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <dt>注意</dt><dd>emc-infra 的主機草案還寫「PostgreSQL、Qdrant」，跟 ADR-12 不一致，要更新。</dd></dl>
 <footer>相關<div class="tags"><button class="tag" data-go="c-svc-gpu">服務主機 GPU</button><button class="tag" data-go="c-ai">AI 主機</button><button class="tag" data-go="c-nas">備份 NAS</button></div></footer></article>
 
-<div class="grp"><h3>資料與知識</h3><span>ADR-10～15</span></div>
+<div class="grp"><h3>資料與知識</h3><span>ADR-10～15、32</span></div>
 
 <article class="adr" id="adr-10"><header><span class="no">ADR-10</span><span class="st ok">已採用</span><time>2026-12-14</time></header>
 <h4>文字走 RAG；表格資料結構化後用固定查詢</h4>
@@ -569,13 +569,14 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <dt>取代</dt><dd>emc-infra 主機草案的「PostgreSQL＋Qdrant」。</dd></dl>
 <footer>出處：MVP 實作計畫 D3、D10<div class="tags"><button class="tag" data-go="b-data">資料</button></div></footer></article>
 
-<article class="adr" id="adr-13"><header><span class="no">ADR-13</span><span class="st ok">已採用</span><time>2026-12-17 · AI 工程師</time></header>
+<article class="adr" id="adr-13"><header><span class="no">ADR-13</span><span class="st ok">已採用 · 12-21 由 ADR-32 修訂</span><time>2026-12-17 · AI 工程師</time></header>
 <h4>文件屬性由所在資料夾決定，不設負責人</h4>
 <dl><dt>決定</dt><dd>部門節點、可見範圍、類別都從路徑推：GENERAL＝節點底下都讀得到；直接放部門＝這個部門（主管照規則也讀得到）；<code>_機密</code>＝個別授權。每份文件一個資料夾、只放現行版本。</dd>
 <dt>理由</dt><dd>同事 的 OneDrive 已照組織樹排，資料夾本身就表達歸屬與權限，比逐份填欄位好維護。</dd>
 <dt>影響</dt><dd>規則只在 <code>folder_rule.py</code>，還沒跟 同事 確認；盤點表版匯入保留；文件只有資料夾一個來源。</dd>
-<dt>取代</dt><dd>盤點表的「負責人」與逐份標「公開程度」。</dd></dl>
-<footer>相關<div class="tags"><button class="tag" data-go="b-ing">入庫</button><button class="tag" data-go="c-onedrive">文件資料夾</button></div></footer></article>
+<dt>取代</dt><dd>盤點表的「負責人」與逐份標「公開程度」。</dd>
+<dt>修訂</dt><dd>「每份文件一個資料夾、下一層一定是類別」已放寬，見 ADR-32；可見範圍與部門的判斷不變。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-ing">入庫</button><button class="tag" data-go="c-onedrive">文件資料夾</button><button class="tag" data-go="adr-32">ADR-32</button></div></footer></article>
 
 <article class="adr" id="adr-14"><header><span class="no">ADR-14</span><span class="st ok">已採用</span><time>2026-12-16</time></header>
 <h4>產品規格：料號 × 參數長表，每天從官網同步</h4>
@@ -589,6 +590,14 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <dl><dt>決定</dt><dd><code>ingest/</code> 與服務同在 <code>itg-workspace</code>。資料本身存在 PostgreSQL、檔案區和 NAS；repo 裡只有示意資料，真題庫也不進 repo。</dd>
 <dt>理由</dt><dd>兩者讀寫同一組資料表，分開會不同步。</dd></dl>
 <footer>相關<div class="tags"><button class="tag" data-go="b-ing">入庫</button></div></footer></article>
+
+<article class="adr" id="adr-32"><header><span class="no">ADR-32</span><span class="st wait">已採用 · 待 同事 確認</span><time>2026-12-21 · AI 工程師</time></header>
+<h4>資料夾規則照 OneDrive 實際結構放寬</h4>
+<dl><dt>背景</dt><dd>匯入真實文件時發現：多數資料夾沒有「類別」這一層、一個 <code>raw_data</code> 放了很多檔案、有的 <code>raw_data</code> 直接放在部門底下。照 ADR-13 的寫法這些全部會失敗。</dd>
+<dt>決定</dt><dd>類別層可省略，沒有就從資料夾或檔名猜（SOP、產品規格書、規章、新人須知），猜不到是「其他」；文件資料夾可省略，用檔名當文件名稱；沒編號的 <code>raw_data</code> 放好幾個檔案時，每個檔案各算一份文件。可見範圍（GENERAL、直接放部門、<code>_機密</code>）與部門節點的判斷不變。</dd>
+<dt>理由</dt><dd>要求同事為了系統重排資料夾不實際；類別只用來分組顯示，猜錯不影響權限。</dd>
+<dt>影響</dt><dd>對不到部門的資料夾仍然標「失敗」寫原因，不猜部門；格式讀不懂的（Excel、PPT、圖片、CAD、掃描或加密的 PDF）不匯入，管理頁列原因。規則仍只在 <code>folder_rule.py</code>。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="adr-13">ADR-13</button><button class="tag" data-go="b-ing">入庫</button><button class="tag" data-go="c-onedrive">文件資料夾</button></div></footer></article>
 
 <div class="grp"><h3>問答流程與模型</h3><span>ADR-16～21</span></div>
 
@@ -635,7 +644,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <dt>已做</dt><dd>模型常駐 30 分鐘；記住習慣併進第 3 步同一次呼叫（12-21）。</dd></dl>
 <footer>出處：回覆速度與快取規劃<div class="tags"><button class="tag" data-go="b-flow">問答 7 步</button><button class="tag" data-go="c-laptop">開發筆電</button></div></footer></article>
 
-<div class="grp"><h3>身分、權限與隱私</h3><span>ADR-22～26</span></div>
+<div class="grp"><h3>身分、權限與隱私</h3><span>ADR-22～26、31</span></div>
 
 <article class="adr" id="adr-22"><header><span class="no">ADR-22</span><span class="st ok">已採用</span><time>2026-12-15</time></header>
 <h4>權限擋在資料庫：組織樹決定誰讀得到什麼</h4>
@@ -669,6 +678,13 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <dl><dt>決定</dt><dd>對話 180 天、行為紀錄 180 天、稽核 1 年、停用帳號 30 天後清；文件回報不自動刪。稽核只能透過專用的清理函式刪，資料庫另外擋「至少 1 年」，設定改錯也刪不到。</dd>
 <dt>影響</dt><dd><code>itg-worker purge</code> 用維護帳號、一個交易做完；排程等服務主機上架才註冊。</dd></dl>
 <footer>相關<div class="tags"><button class="tag" data-go="c-retain">保存期限</button><button class="tag" data-go="b-ing">背景工作</button></div></footer></article>
+
+<article class="adr" id="adr-31"><header><span class="no">ADR-31</span><span class="st ok">已採用</span><time>2026-12-22 · AI 工程師</time></header>
+<h4>文件權限只由程式和資料庫決定，模型不參與</h4>
+<dl><dt>決定</dt><dd>誰讀得到哪份文件：匯入時由資料夾規則決定（ADR-13、32）；查詢時由資料庫函式算出可讀的現行文件，搜尋條件只留這些文件，列層級安全再擋一次。模型只拿到已經過濾過的段落。開出處、沿用上一輪的出處都再查一次權限；錯字提示用的公司用語也只從這個人讀得到的文件取。</dd>
+<dt>理由</dt><dd>模型會被問法引導、也會出錯，不能當權限的關卡；規則寫在程式和資料庫裡，可以測試、可以稽核，程式寫錯資料庫也會擋。<span class="inf">推論</span></dd>
+<dt>影響</dt><dd>模型做的事（理解意圖、改寫追問、改錯字、寫答案）都不改變讀得到什麼；文件格式只決定讀不讀得懂，不影響權限。規格查表是官網公開資料，不分權限。</dd></dl>
+<footer>相關<div class="tags"><button class="tag" data-go="b-auth">身分與權限</button><button class="tag" data-go="b-data">資料</button><button class="tag" data-go="adr-04">ADR-04</button><button class="tag" data-go="adr-12">ADR-12</button></div></footer></article>
 
 <div class="grp"><h3>系統串接與業務模組</h3><span>ADR-27～28</span></div>
 
