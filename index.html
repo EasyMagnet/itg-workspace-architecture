@@ -534,13 +534,20 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <section class="box" style="flex-grow:.8" id="m-ship" data-toc="出貨" data-lv="2"><div class="bh"><h3>出貨</h3><span class="st next">還沒開始</span></div><p class="bd">從 TT 讀實際出貨，對照分配的數量。這一段手稿上還是問號。</p></section>
 <i class="ar"></i>
 <section class="box" id="m-notify" data-toc="系統通知" data-lv="2"><div class="bh"><h3>系統通知</h3><span class="st next">還沒開始</span></div><p class="bd">系統主動說明「會發生什麼」，不用等人來問。現在的提醒只在 App 首頁和待辦，還不會推到 Teams。</p></section>
-<div style="flex:0 0 150px"></div>
-<section class="box" style="flex-grow:1.7" id="m-agent" data-toc="配料 Agent 的組成" data-lv="2"><div class="bh"><h3>配料 Agent 的組成</h3><span class="st next">還沒開始</span></div><div class="chips"><b>Role 角色</b><b>Context 前後文</b><b>Data 資料</b><b>API 接 TT</b></div><p class="bd">整條流程共用。知道是誰在用、做到哪一步、有哪些資料，再透過 API 讀寫 TT。權限和寫入仍由程式把關，不交給模型。</p><div class="tags"><button class="tag" data-go="adr-31">ADR-31</button></div></section>
+</div></div>
+
+<div class="band"><h3>TT 資料權限<small>整條流程都要用到 TT，先解決權限</small></h3><div class="flow">
+<section class="box" style="flex-grow:2" id="m-tt" data-toc="整理 TT 資料需求" data-lv="2"><div class="bh"><h3>整理需求</h3><span class="st next">同事 負責</span></div><p class="bd">照業務平常去 TT 拿資料的方式，一項一項寫清楚。</p>
+<table class="mt"><tr><th>Role 誰在拿</th><th>Context 什麼情況</th><th>Data 哪些資料</th><th>API 要開什麼</th></tr><tr><td>客服</td><td>出貨後核對</td><td>出貨紀錄</td><td>查詢，只讀</td></tr></table><p class="cap">內容是示意。</p></section>
+<i class="ar"></i>
+<section class="box" id="m-tt-ask" data-toc="向主管請示 TT 開 API" data-lv="2"><div class="bh"><h3>向主管請示</h3><span class="st wait">待請示</span></div><p class="bd">問 TT 能不能開 API。會牽涉權限：誰能看哪些資料、只讀還是能寫入，要先由主管同意。</p></section>
+<i class="ar"></i>
+<section class="box" id="m-tt-api" data-toc="TT 開 API" data-lv="2"><div class="bh"><h3>TT 開 API</h3><span class="st next">還沒開始</span></div><p class="bd">同意後照清單開放，備置、出貨才接得上。不能開的話，照原本規劃走 UiPath。</p><div class="tags"><button class="tag" data-go="adr-27">ADR-27</button></div></section>
 </div></div>
 
 <div class="band"><h3>接著要確認<small>確認後再排進時程、寫成 ADR</small></h3><div class="g2" style="gap:60px">
 <section class="box" id="m-ask" data-toc="要確認的事" data-lv="2"><div class="bh"><h3>要問清楚的事</h3><span class="st wait">待確認</span></div><ol><li>產地由誰決定：客戶表單就寫好、客服選，還是系統依料號帶出？</li><li>外購沒有產銷單，12 週的數量從哪裡來？</li><li>Outlook 用哪個信箱？工廠的檔案有加密，收到信後誰解密？</li><li>備置是每次分配都做，還是出貨前才做？改了分配要不要跟著改？</li><li>出貨後通知誰：客服、業務，還是客戶？哪些情況要通知？</li></ol></section>
-<section class="box" id="m-read" data-toc="手稿的解讀" data-lv="2"><div class="bh"><h3>手稿沒寫明，先這樣解讀</h3><span class="st wait">請與會的人核對</span></div><ol><li>兩個 100K：向工廠要的量，和工廠回覆的量，要能互相對照。</li><li>一格分成三塊：同一週的貨拆成三個來源。</li><li>hooks：收到工廠回信就自動開始處理。</li><li>左下角的客服與 ITG：客服各看各的，ITG 看總表。</li><li>Role、Context、Data、API：配料 Agent 的四個組成。</li></ol></section>
+<section class="box" id="m-read" data-toc="手稿的解讀" data-lv="2"><div class="bh"><h3>手稿沒寫明，先這樣解讀</h3><span class="st wait">請與會的人核對</span></div><ol><li>兩個 100K：向工廠要的量，和工廠回覆的量，要能互相對照。</li><li>一格分成三塊：同一週的貨拆成三個來源。</li><li>hooks：收到工廠回信就自動開始處理。</li><li>左下角的客服與 ITG：客服各看各的，ITG 看總表。</li></ol></section>
 </div></div>
 </section>
 
