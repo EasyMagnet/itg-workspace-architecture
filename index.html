@@ -506,16 +506,16 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 
 <!-- ===== 配料流程：12/23 會議手稿整理。討論方向，定案後再寫成 ADR ===== -->
 <section class="zone" id="z-mtg" data-toc="配料流程（12/23 會議）" data-lv="1">
-<div class="ov"><h2>配料流程：客戶需求到出貨</h2><p>12/23 會議整理。客戶表單 → Pull-in-list → 工廠 → 產銷單 → 分配 → 備置 → 出貨通知。</p></div>
+<div class="ov"><h2>配料流程：客戶需求到出貨</h2><p>12/23 會議整理。Forecast 與訂單 → Pull-in-list → 工廠出貨、倉庫入庫 → 按訂單順序備置 → CS 開 AXMI611 退備置單 → 理貨與出貨通知。</p></div>
 <div class="zh"><h2>配料流程：客戶需求到出貨</h2><p>依 2026-12-23 會議手稿整理，是討論方向，還沒有定案。標題旁邊標的是系統目前做到哪。</p>
 <div class="legend"><span class="st ok">已做完，待覆核</span><span class="st tmp">做了一部分</span><span class="st next">還沒開始</span></div></div>
 
-<div class="band"><h3><i>1</i>收需求<small>每個客戶的表單都不一樣，先整理成同一張表</small></h3><div class="flow">
-<section class="box" style="flex-grow:.72" id="m-form" data-toc="客戶表單" data-lv="2"><div class="bh"><h3>客戶表單</h3></div><p class="bd">客戶各自用自己的格式提需求，由負責的客服（CS）收。</p><div class="chips"><b>客戶 1</b><b>客戶 2</b><b>客戶 3 …</b></div></section>
+<div class="band"><h3><i>1</i>收需求<small>CS 根據客戶 forecast 與訂單整理需求</small></h3><div class="flow">
+<section class="box" style="flex-grow:.72" id="m-form" data-toc="客戶 forecast 與訂單" data-lv="2"><div class="bh"><h3>客戶 forecast 與訂單</h3></div><p class="bd">客戶各自用自己的格式提供 forecast 與訂單，由負責的客服（CS）收集。</p><div class="chips"><b>客戶 1</b><b>客戶 2</b><b>客戶 3 …</b></div></section>
 <i class="ar"></i>
 <section class="box" style="flex-grow:.95" id="m-llm" data-toc="LLM 轉成固定格式" data-lv="2"><div class="bh"><h3>LLM 轉成固定格式</h3><span class="st tmp">有雛型</span></div><p class="bd">不管來源長怎樣，都轉成同一組欄位。雛型已能轉出客戶、料號、日期、數量。</p><p class="bd">還要補：產地、負責客服兩個欄位；模型改接公司內的本地模型。</p></section>
 <i class="ar"></i>
-<section class="box" style="flex-grow:1.45" id="m-pull" data-toc="Pull-in-list" data-lv="2"><div class="bh"><h3>Pull-in-list</h3><span class="st next">還沒開始</span></div><p class="bd">全部客戶併成一張總表。每一筆都看得出是哪個客戶要的；客服看自己的，ITG 看全部。</p>
+<section class="box" style="flex-grow:1.45" id="m-pull" data-toc="Pull-in-list" data-lv="2"><div class="bh"><h3>Pull-in-list</h3><span class="st next">還沒開始</span></div><p class="bd">CS 根據客戶 forecast 與訂單產生 Pull-in-list。每筆標明客戶、料號、週別、數量及產地需求；CS 知道每個客戶每個 PN 需要的產地。全部客戶併成總表，CS 看負責客戶，ITG 看全部。</p>
 <table class="mt"><tr><th>客戶</th><th>料號</th><th>週</th><th>數量</th><th class="add">產地</th><th class="add">客服</th></tr><tr><td>客戶 1</td><td>PN1</td><td>wk1</td><td>100K</td><td>工廠甲</td><td>CS1</td></tr><tr><td>客戶 2</td><td>PN1</td><td>wk2</td><td>…</td><td>工廠乙</td><td>CS2</td></tr><tr><td>客戶 3</td><td>PN2</td><td>wk2</td><td>…</td><td>外購</td><td>CS3</td></tr></table><p class="cap">內容是示意。橘色欄位是雛型還沒有的。</p></section>
 </div></div>
 
@@ -526,11 +526,17 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 <div class="zoom"><table class="mt"><tr><th>料號</th><th>wk1</th><th>wk2</th><th>wk3</th><th>…</th><th>wk12</th></tr><tr><td>PN1</td><td></td><td></td><td></td><td></td><td class="hit"></td></tr><tr><td>PN2</td><td></td><td></td><td></td><td></td><td></td></tr></table><i class="ln"></i><div class="src"><b>工廠甲</b><b>工廠乙</b><b>外購</b></div></div><p class="cap">右邊是其中一格放大。</p></section>
 <i class="ar"></i>
 <section class="box" style="flex-grow:.72" id="m-alloc" data-toc="分配" data-lv="2"><div class="bh"><h3>分配</h3><span class="st ok">已做完，待覆核</span></div><p class="bd">客服決定每個客戶每週分多少，系統算剩下多少、不夠時提醒。</p><div class="tags"><button class="tag" data-go="c-alloc">配料畫面</button></div></section>
-<i class="ar"></i>
-<section class="box" style="flex-grow:.72" id="m-hold" data-toc="備置" data-lv="2"><div class="bh"><h3>備置</h3><span class="st next">還沒開始</span></div><p class="bd">分配確定後，在 TT 裡把貨留給客戶。寫入 TT 前一定由本人確認。</p><div class="tags"><button class="tag" data-go="adr-27">ADR-27</button></div></section>
 </div></div>
 
-<div class="band"><h3><i>3</i>出貨與通知<small>出貨之後，相關的人要知道發生什麼事</small></h3><div class="flow">
+<div class="band"><h3><i>3</i>收料、備置與理貨<small>工廠出貨入庫後，按訂單順序備置並取得當週理貨量</small></h3><div class="flow">
+<section class="box" style="flex-grow:.8" id="m-receive" data-toc="工廠出貨與倉庫收料" data-lv="2"><div class="bh"><h3>工廠出貨、倉庫收料</h3><span class="st next">還沒開始</span></div><p class="bd">工廠出貨後，由倉庫收料並入庫。</p></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:1" id="m-order-hold" data-toc="依訂單號碼牌順序備置" data-lv="2"><div class="bh"><h3>依訂單順序備置</h3><span class="st next">還沒開始</span></div><p class="bd">系統按照訂單號碼牌順序分配備置，逐筆填滿訂單。</p></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:1.1" id="m-release-hold" data-toc="CS 開退備置單 AXMI611" data-lv="2"><div class="bh"><h3>CS 開退備置單</h3><span class="st next">還沒開始</span></div><p class="bd">退備置單（AXMI611）必須完全按照配料表產生，供 CS 取得當週要理貨的備置數量。</p></section>
+</div></div>
+
+<div class="band"><h3><i>4</i>出貨與通知<small>出貨之後，相關的人要知道發生什麼事</small></h3><div class="flow">
 <section class="box" style="flex-grow:.8" id="m-ship" data-toc="出貨" data-lv="2"><div class="bh"><h3>出貨</h3><span class="st next">還沒開始</span></div><p class="bd">從 TT 讀實際出貨，對照分配的數量。這一段手稿上還是問號。</p></section>
 <i class="ar"></i>
 <section class="box" id="m-notify" data-toc="系統通知" data-lv="2"><div class="bh"><h3>系統通知</h3><span class="st next">還沒開始</span></div><p class="bd">系統主動說明「會發生什麼」，不用等人來問。現在的提醒只在 App 首頁和待辦，還不會推到 Teams。</p></section>
@@ -539,7 +545,7 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 </div></div>
 
 <div class="band"><h3>接著要確認<small>確認後再排進時程、寫成 ADR</small></h3><div class="g2" style="gap:60px">
-<section class="box" id="m-ask" data-toc="要確認的事" data-lv="2"><div class="bh"><h3>要問清楚的事</h3><span class="st wait">待確認</span></div><ol><li>產地由誰決定：客戶表單就寫好、客服選，還是系統依料號帶出？</li><li>外購沒有產銷單，12 週的數量從哪裡來？</li><li>Outlook 用哪個信箱？工廠的檔案有加密，收到信後誰解密？</li><li>備置是每次分配都做，還是出貨前才做？改了分配要不要跟著改？</li><li>出貨後通知誰：客服、業務，還是客戶？哪些情況要通知？</li></ol></section>
+<section class="box" id="m-ask" data-toc="要確認的事" data-lv="2"><div class="bh"><h3>要問清楚的事</h3><span class="st wait">待確認</span></div><ol><li>客戶 forecast、訂單的來源格式與更新頻率各是什麼？</li><li>外購沒有產銷單，12 週的數量從哪裡來？</li><li>Outlook 用哪個信箱？工廠的檔案有加密，收到信後誰解密？</li><li>出貨後通知誰：客服、業務，還是客戶？哪些情況要通知？</li></ol></section>
 <section class="box" id="m-read" data-toc="手稿的解讀" data-lv="2"><div class="bh"><h3>手稿沒寫明，先這樣解讀</h3><span class="st wait">請與會的人核對</span></div><ol><li>兩個 100K：向工廠要的量，和工廠回覆的量，要能互相對照。</li><li>一格分成三塊：同一週的貨拆成三個來源。</li><li>hooks：收到工廠回信就自動開始處理。</li><li>左下角的客服與 ITG：客服各看各的，ITG 看總表。</li><li>Role、Context、Data、API：配料 Agent 的四個組成。</li></ol></section>
 </div></div>
 </section>
