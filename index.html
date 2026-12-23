@@ -160,6 +160,24 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 .bar.now{background:var(--acc);color:#fff}
 .today{position:absolute;top:-40px;bottom:-30px;width:4px;background:var(--acc)}
 .today b{position:absolute;top:-8px;left:12px;font-size:26px;color:var(--acc);white-space:nowrap}
+/* 文件現況 */
+#z-docs .dt{border-collapse:collapse;width:100%;font-size:40px;line-height:1.3}
+#z-docs .wide .dt{font-size:54px}#z-docs .wide .dt th{font-size:44px}#z-docs .wide .legend{font-size:48px}#z-docs .bd{font-size:38px}#z-docs .zh p{font-size:56px}
+#z-docs .dt th{font-size:32px;color:var(--mute);font-weight:600;text-align:left;padding:8px 14px 8px 0;vertical-align:bottom}
+#z-docs .dt td{padding:10px 14px 10px 0;border-top:2px solid var(--line)}
+#z-docs .dt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#z-docs .hb{height:30px;min-width:200px;background:var(--pgt);border-radius:0 6px 6px 0}
+#z-docs .hb i{display:block;height:100%;background:var(--co);border-radius:0 6px 6px 0}
+#z-docs .hb.no{background:none}
+#z-docs .sg{display:flex;gap:4px;height:60px}
+#z-docs .sg i{display:block;border-radius:4px}
+#z-docs .k-ok{background:var(--co);color:var(--coi);border:3px solid var(--co)}
+#z-docs .k-part{background:var(--zone);color:var(--co);border:3px solid var(--co)}
+#z-docs .k-none{background:transparent;color:var(--acc);border:3px dashed var(--acc)}
+#z-docs .mx td,#z-docs .mx th{text-align:center;padding:8px 6px}
+#z-docs .mx td:first-child,#z-docs .mx th:first-child{text-align:left;white-space:nowrap}
+#z-docs .mx b{display:inline-block;min-width:150px;border-radius:10px;padding:5px 8px;font-variant-numeric:tabular-nums}
+#z-docs .legend{font-size:28px;margin:0 0 20px}#z-docs .legend b{display:inline-block;width:1.6em;height:1em;border-radius:6px;vertical-align:-.12em;margin-right:.35em}
 /* ui */
 .tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 18px #0002;z-index:5;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 .tools button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;cursor:pointer;padding:0 10px}
@@ -457,6 +475,34 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 </div>
 </section>
 </div>
+
+<!-- ===== 文件現況：數字由 文件規劃/build.py --arch 寫進下面的 JSON，不要手改 ===== -->
+<section class="zone" id="z-docs" data-toc="文件與知識庫現況" data-lv="1">
+<div class="ov"><h2>文件與知識庫現況</h2><p id="ds-ov"></p></div>
+<div class="zh"><h2>文件與知識庫現況</h2><p id="ds-sum"></p></div>
+<div class="g2" style="gap:80px" id="ds"></div>
+</section>
+<script type="application/json" id="doc-status">{"scanned":"2026-12-21","docs":[{"name":"產品規格書","n":866},{"name":"SOP","n":2},{"name":"規章","n":2},{"name":"其他","n":1}],"types":[{"name":"PDF","n":890,"ok":871,"note":"可以入庫"},{"name":"產品圖片","n":647,"ok":0,"note":"AI 讀不了"},{"name":"電路模型（ASC、ASY）","n":1001,"ok":0,"note":"AI 讀不了"},{"name":"3D 模型與圖檔（STEP、IGS…）","n":412,"ok":0,"note":"AI 讀不了"},{"name":"CSV","n":265,"ok":0,"note":"適合做成資料表"},{"name":"Excel","n":12,"ok":0,"note":"適合做成資料表"},{"name":"其他（PPT、HTML）","n":2,"ok":0,"note":"要轉檔"}],"cover":[{"name":"Power Bead 功率磁珠","parts":1552,"hit":1445},{"name":"Small Signal Inductor 小信號電感","parts":1471,"hit":1344},{"name":"Drum Inductor 工字電感","parts":1458,"hit":1374},{"name":"Molded Inductor 模壓電感","parts":791,"hit":653},{"name":"Common Mode Chokes 共模電感","parts":393,"hit":132},{"name":"Flat Wire Inductor 扁平線電感","parts":356,"hit":336},{"name":"PFC Chokes PFC 電感","parts":301,"hit":298},{"name":"Transformer 變壓器","parts":127,"hit":116},{"name":"Ferrite Bead 磁珠","parts":104,"hit":104},{"name":"Toroidal Inductor 環形電感","parts":93,"hit":86},{"name":"Power Cube 功率立方電感","parts":91,"hit":91},{"name":"Resonant Inductor 諧振電感","parts":83,"hit":83},{"name":"EMI filter EMI 濾波器","parts":72,"hit":53},{"name":"Reactor 電抗器","parts":22,"hit":20},{"name":"Power Module 電源模組","parts":18,"hit":5},{"name":"Boost & Storage Inductor 升壓儲能電感","parts":14,"hit":11},{"name":"Rod Chokes 棒形電感","parts":13,"hit":13},{"name":"Wireless Charging Coil 無線充電線圈","parts":10,"hit":5}],"plan":[{"name":"MVP","ok":7,"part":8,"none":9},{"name":"知識庫與權限","ok":0,"part":1,"none":33},{"name":"Alpha","ok":0,"part":1,"none":1},{"name":"Beta","ok":0,"part":0,"none":9},{"name":"待定","ok":0,"part":3,"none":5}],"cats":["規章","SOP","新人須知","產品規格書","產品資料","客戶常用文件","報價","價格","合約","採購","業務資料","倉庫資料","品質文件","工程資料","其他"],"matrix":[{"line":"全員共用","cells":[[1,2,"part"],[0,6,"part"],[1,3,"part"],[1,1,"ok"],[1,1,"ok"],null,null,null,null,null,null,null,null,null,null]},{"line":"經營管理","cells":[[0,1,"none"],null,null,null,null,null,null,null,null,null,null,null,null,null,[0,1,"none"]]},{"line":"管理行政","cells":[[0,2,"none"],[0,4,"none"],null,null,null,null,null,null,[0,1,"none"],null,null,null,null,null,null]},{"line":"資訊","cells":[[0,1,"none"],[0,2,"none"],null,null,null,null,null,null,null,null,null,null,null,null,null]},{"line":"財會","cells":[[0,1,"none"],[1,3,"part"],null,null,null,null,null,null,null,null,[0,1,"none"],null,null,null,null]},{"line":"關務","cells":[null,[0,1,"none"],null,null,[0,1,"none"],null,null,null,null,null,null,null,null,null,null]},{"line":"業務","cells":[null,[1,3,"part"],null,null,null,[0,1,"none"],[0,1,"none"],[0,1,"none"],[0,1,"none"],null,[0,2,"none"],null,null,null,null]},{"line":"客服","cells":[null,[0,4,"part"],null,null,null,null,null,null,null,null,[0,2,"part"],null,null,null,null]},{"line":"產品與應用工程","cells":[null,[1,3,"part"],null,null,[0,1,"part"],null,null,null,null,null,null,null,null,[0,3,"part"],null]},{"line":"品質與文管","cells":[null,[0,3,"none"],null,null,null,[0,1,"none"],null,null,null,null,null,null,[0,2,"none"],null,null]},{"line":"採購供應鏈","cells":[null,[0,2,"none"],null,null,null,null,null,null,[0,1,"none"],[0,3,"none"],null,null,null,null,null]},{"line":"生管物控","cells":[null,[0,2,"none"],null,null,null,null,null,null,null,null,[0,1,"none"],null,null,null,null]},{"line":"倉儲","cells":[null,[0,2,"none"],null,null,null,null,null,null,null,null,null,[0,1,"none"],null,null,null]},{"line":"製造","cells":[[0,1,"none"],[0,1,"none"],null,null,null,null,null,null,null,null,null,null,null,null,null]},{"line":"製程與自動化","cells":[null,[0,2,"none"],null,null,null,null,null,null,null,null,null,null,null,[0,1,"none"],null]}]}</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('doc-status').textContent),$=i=>document.getElementById(i),N=n=>n.toLocaleString('en-US');
+const total=D.plan.reduce((a,r)=>[a[0]+r.ok,a[1]+r.part,a[2]+r.none],[0,0,0]),docs=D.docs.reduce((a,r)=>a+r.n,0);
+const all=total[0]+total[1]+total[2],top=D.docs[0];
+$('ds-ov').textContent=`可問答 ${N(docs)} 份，其中${top.name} ${N(top.n)} 份。規劃 ${all} 項，已可用 ${total[0]} 項。`;
+$('ds-sum').textContent=`可以問答的文件有 ${N(docs)} 份，其中 ${N(top.n)} 份是${top.name}。全線規劃 ${all} 項文件：已可用 ${total[0]} 項、有檔案或整理稿 ${total[1]} 項、還沒有 ${total[2]} 項。規劃是草案，還沒有經各部門確認。文件掃描日期 ${D.scanned}。`;
+const bar=(v,m,no)=>`<div class="hb${no?' no':''}"><i style="width:${v/m*100}%"></i></div>`;
+const tb=(h,r,c='')=>`<table class="dt ${c}"><thead><tr>${h.map(x=>`<th scope="col"${x[1]?' class="n"':''}>${x[0]}</th>`).join('')}</tr></thead><tbody>${r.join('')}</tbody></table>`;
+const bx=(id,t,d,b,w)=>`<section class="box${w?' wide':''}" id="${id}" data-toc="${t}" data-lv="2"${w?' style="grid-column:1/-1"':''}><div class="bh"><h3>${t}</h3></div><p class="bd">${d}</p>${b}</section>`;
+const lg='<div class="legend"><span><b class="k-ok"></b>已可用</span><span><b class="k-part"></b>部分可用，或有檔案、整理稿</span><span><b class="k-none"></b>還沒有</span></div>';
+const md=Math.max(...D.docs.map(r=>r.n)),mf=Math.max(...D.types.map(r=>r.n));
+$('ds').innerHTML=
+bx('b-ds-docs','現在有哪些文件','依類別算，只算已經入庫、AI 找得到內容的。',tb([['類別'],['份數',1],['']],D.docs.map(r=>`<tr><td>${r.name}</td><td class="n">${N(r.n)}</td><td style="width:50%">${bar(r.n,md,1)}</td></tr>`))
+ +'<p class="bd" style="margin-top:40px">資料夾裡的檔案類型</p>'+tb([['類型'],['檔案',1],['可問答',1],[''],['說明']],D.types.map(r=>`<tr><td>${r.name}</td><td class="n">${N(r.n)}</td><td class="n">${N(r.ok)}</td><td style="width:26%">${bar(r.n,mf,1)}</td><td>${r.note}</td></tr>`)))
++bx('b-ds-cover','規格書涵蓋哪些產品','官網料號中，已經收進規格書全文的比例。用檔名比對，實際可能略高。',tb([['產品類別'],['料號',1],['有規格書',1],['比例',1],['']],D.cover.map(r=>`<tr><td>${r.name}</td><td class="n">${N(r.parts)}</td><td class="n">${N(r.hit)}</td><td class="n">${Math.round(r.hit/r.parts*100)}%</td><td style="width:32%">${bar(r.hit,r.parts)}</td></tr>`)))
++bx('b-ds-stage','各階段準備好了多少','一條長條是一個階段的全部規劃項目。',lg+tb([['階段'],['已可用',1],['部分',1],['還沒有',1],['']],D.plan.map(r=>`<tr><td style="white-space:nowrap">${r.name}</td><td class="n">${r.ok}</td><td class="n">${r.part}</td><td class="n">${r.none}</td><td style="width:55%"><div class="sg">${['ok','part','none'].map(k=>r[k]?`<i class="k-${k}" style="flex:${r[k]}"></i>`:'').join('')}</div></td></tr>`)),1)
++bx('b-ds-matrix','全線規劃：職能線 × 類別','格子裡是「已可用／規劃」的項目數，空白表示不需要。',lg+tb([['職能線'],...D.cats.map(c=>[c])],D.matrix.map(r=>`<tr><td>${r.line}</td>${r.cells.map(c=>c?`<td><b class="k-${c[2]}">${c[0]}/${c[1]}</b></td>`:'<td></td>').join('')}</tr>`),'mx'),1);
+}
+</script>
 
 <!-- ===== 時程 ===== -->
 <section class="zone" id="tl" data-toc="時程（W1＝12/14）" data-lv="1">
@@ -967,7 +1013,7 @@ function pgOf(el){
   let v;
   if(PCT[el.id])v=PCT[el.id][0];
   else if(el.classList.contains('box')){const cs=$$(`#${el.id} .card[data-toc]`);v=cs.length?avg(cs.map(pgOf)):null}
-  else if(el.classList.contains('zone')){const bs=$$(`#${el.id} .box[data-toc]`).filter(b=>!b.parentElement.closest('.box'));v=bs.length?avg(bs.map(pgOf)):null}
+  else if(el.classList.contains('zone')){const bs=$$(`#${el.id} .box[data-toc]`).filter(b=>!b.parentElement.closest('.box'));const ps=bs.map(pgOf).filter(n=>n!=null);v=ps.length?avg(ps):null}
   return PV[el.id]=v;
 }
 function addPct(){
@@ -979,7 +1025,7 @@ function addPct(){
     const head=el.querySelector(':scope > .ch, :scope > .bh, :scope > .zh');if(head)head.appendChild(pgBar(v,note,n));
     const ov=el.querySelector(':scope > .ov');if(ov)ov.appendChild(pgBar(v,note,n));
   }
-  const all=$('#pg-all');if(all)all.textContent=avg(zs.map(pgOf))+'%';
+  const all=$('#pg-all');if(all)all.textContent=avg(zs.map(pgOf).filter(n=>n!=null))+'%';
 }
 addPct();
 if(innerWidth<=900)document.body.classList.add('np');
