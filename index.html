@@ -178,6 +178,34 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 #z-docs .mx td:first-child,#z-docs .mx th:first-child{text-align:left;white-space:nowrap}
 #z-docs .mx b{display:inline-block;min-width:150px;border-radius:10px;padding:5px 8px;font-variant-numeric:tabular-nums}
 #z-docs .legend{font-size:28px;margin:0 0 20px}#z-docs .legend b{display:inline-block;width:1.6em;height:1em;border-radius:6px;vertical-align:-.12em;margin-right:.35em}
+/* 配料流程（12/23 會議） */
+#z-mtg .zh p{font-size:66px}
+#z-mtg .legend{margin:0;flex-basis:100%}#z-mtg .legend .st{font-size:54px}
+#world:not(.lo2) #z-mtg .ov{opacity:0}
+#z-mtg .band{display:grid;grid-template-columns:480px minmax(0,1fr);gap:60px;padding:64px 0;border-top:4px solid var(--co)}
+#z-mtg .band>h3{font:700 84px/1.15 "Space Grotesk","Noto Sans TC",sans-serif;margin:0;color:var(--co)}
+#z-mtg .band>h3 small{display:block;font:400 52px/1.4 Inter,"Noto Sans TC",sans-serif;color:var(--mute);margin-top:16px}#z-mtg .band>h3 i{display:block;font:700 120px/1 "Space Grotesk",sans-serif;margin-bottom:12px}
+#z-mtg .flow{display:flex;align-items:stretch}
+#z-mtg .flow>.box{flex:1 1 0;padding:44px 48px}
+#z-mtg .ar{flex:0 0 130px;align-self:center;height:8px;background:var(--co);margin:0 34px 0 12px;position:relative}
+#z-mtg .ar::after{content:"";position:absolute;right:-26px;top:50%;transform:translateY(-50%);border:26px solid transparent;border-left:34px solid var(--co);border-right:0}
+#z-mtg .bh{margin-bottom:24px}#z-mtg .bh h3{font-size:88px}#z-mtg .bh .st{font-size:50px}
+#z-mtg .bd{font-size:60px;line-height:1.45;margin:0 0 24px}#z-mtg .bd:last-child{margin-bottom:0}
+#z-mtg .mt{border-collapse:collapse;width:100%;font-size:56px;line-height:1.3;background:var(--card);font-variant-numeric:tabular-nums}
+#z-mtg .mt th,#z-mtg .mt td{border:3px solid var(--line);padding:12px 16px;text-align:center;white-space:nowrap}
+#z-mtg .mt th{background:var(--card2);color:var(--mute);font-weight:600}
+#z-mtg .mt .add{color:var(--acc)}
+#z-mtg .mt .hit{background:var(--co);border-color:var(--co)}
+#z-mtg .cap{font-size:50px;color:var(--mute);margin:14px 0 0}
+#z-mtg .chips{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 24px}
+#z-mtg .chips b{font:600 58px/1 Inter,"Noto Sans TC",sans-serif;border:4px solid var(--co);color:var(--co);border-radius:14px;padding:18px 26px;background:var(--card)}
+#z-mtg .zoom{display:grid;grid-template-columns:minmax(0,1.75fr) 90px minmax(0,1fr);align-items:center}
+#z-mtg .zoom .ln{height:6px;background:var(--co)}
+#z-mtg .src{display:grid;grid-template-columns:repeat(3,1fr);border:6px solid var(--co);border-radius:16px;overflow:hidden}
+#z-mtg .src b{font-size:56px;line-height:1.2;text-align:center;padding:44px 6px;color:var(--co);background:var(--card)}
+#z-mtg .src b+b{border-left:4px solid var(--co)}
+#z-mtg ol{margin:0;padding-left:1.4em;font-size:60px;line-height:1.45}#z-mtg ol li{margin:0 0 18px}
+#z-mtg .tag{font-size:48px;padding:12px 18px}
 /* ui */
 .tools{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 4px 18px #0002;z-index:5;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 .tools button{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;cursor:pointer;padding:0 10px}
@@ -476,6 +504,46 @@ background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,tra
 </section>
 </div>
 
+<!-- ===== 配料流程：12/23 會議手稿整理。討論方向，定案後再寫成 ADR ===== -->
+<section class="zone" id="z-mtg" data-toc="配料流程（12/23 會議）" data-lv="1">
+<div class="ov"><h2>配料流程：客戶需求到出貨</h2><p>12/23 會議整理。客戶表單 → Pull-in-list → 工廠 → 產銷單 → 分配 → 備置 → 出貨通知。</p></div>
+<div class="zh"><h2>配料流程：客戶需求到出貨</h2><p>依 2026-12-23 會議手稿整理，是討論方向，還沒有定案。標題旁邊標的是系統目前做到哪。</p>
+<div class="legend"><span class="st ok">已做完，待覆核</span><span class="st tmp">做了一部分</span><span class="st next">還沒開始</span></div></div>
+
+<div class="band"><h3><i>1</i>收需求<small>每個客戶的表單都不一樣，先整理成同一張表</small></h3><div class="flow">
+<section class="box" style="flex-grow:.72" id="m-form" data-toc="客戶表單" data-lv="2"><div class="bh"><h3>客戶表單</h3></div><p class="bd">客戶各自用自己的格式提需求，由負責的客服（CS）收。</p><div class="chips"><b>客戶 1</b><b>客戶 2</b><b>客戶 3 …</b></div></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:.95" id="m-llm" data-toc="LLM 轉成固定格式" data-lv="2"><div class="bh"><h3>LLM 轉成固定格式</h3><span class="st tmp">有雛型</span></div><p class="bd">不管來源長怎樣，都轉成同一組欄位。雛型已能轉出客戶、料號、日期、數量。</p><p class="bd">還要補：產地、負責客服兩個欄位；模型改接公司內的本地模型。</p></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:1.45" id="m-pull" data-toc="Pull-in-list" data-lv="2"><div class="bh"><h3>Pull-in-list</h3><span class="st next">還沒開始</span></div><p class="bd">全部客戶併成一張總表。每一筆都看得出是哪個客戶要的；客服看自己的，ITG 看全部。</p>
+<table class="mt"><tr><th>客戶</th><th>料號</th><th>週</th><th>數量</th><th class="add">產地</th><th class="add">客服</th></tr><tr><td>客戶 1</td><td>PN1</td><td>wk1</td><td>100K</td><td>工廠甲</td><td>CS1</td></tr><tr><td>客戶 2</td><td>PN1</td><td>wk2</td><td>…</td><td>工廠乙</td><td>CS2</td></tr><tr><td>客戶 3</td><td>PN2</td><td>wk2</td><td>…</td><td>外購</td><td>CS3</td></tr></table><p class="cap">內容是示意。橘色欄位是雛型還沒有的。</p></section>
+</div></div>
+
+<div class="band"><h3><i>2</i>排產與分配<small>工廠回覆能給多少，客服再分給客戶</small></h3><div class="flow">
+<section class="box" style="flex-grow:.85" id="m-fac" data-toc="送工廠" data-lv="2"><div class="bh"><h3>送工廠</h3><span class="st next">還沒開始</span></div><div class="chips"><b>工廠甲</b><b>工廠乙</b><b>外購</b></div><p class="bd">依產地分成三路，由客服或系統透過 Outlook 送出。收到回信後自動觸發下一步（hooks）。</p><p class="bd">現在：採購手動上傳工廠回覆檔。</p></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:1.9" id="m-plan" data-toc="產銷單" data-lv="2"><div class="bh"><h3>產銷單</h3><span class="st tmp">兩家工廠已做，外購還沒</span></div><p class="bd">工廠回覆的數量，按料號排成 12 週。每一格再拆成三個來源，看得出這週的貨從哪裡來。</p>
+<div class="zoom"><table class="mt"><tr><th>料號</th><th>wk1</th><th>wk2</th><th>wk3</th><th>…</th><th>wk12</th></tr><tr><td>PN1</td><td></td><td></td><td></td><td></td><td class="hit"></td></tr><tr><td>PN2</td><td></td><td></td><td></td><td></td><td></td></tr></table><i class="ln"></i><div class="src"><b>工廠甲</b><b>工廠乙</b><b>外購</b></div></div><p class="cap">右邊是其中一格放大。</p></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:.72" id="m-alloc" data-toc="分配" data-lv="2"><div class="bh"><h3>分配</h3><span class="st ok">已做完，待覆核</span></div><p class="bd">客服決定每個客戶每週分多少，系統算剩下多少、不夠時提醒。</p><div class="tags"><button class="tag" data-go="c-alloc">配料畫面</button></div></section>
+<i class="ar"></i>
+<section class="box" style="flex-grow:.72" id="m-hold" data-toc="備置" data-lv="2"><div class="bh"><h3>備置</h3><span class="st next">還沒開始</span></div><p class="bd">分配確定後，在 TT 裡把貨留給客戶。寫入 TT 前一定由本人確認。</p><div class="tags"><button class="tag" data-go="adr-27">ADR-27</button></div></section>
+</div></div>
+
+<div class="band"><h3><i>3</i>出貨與通知<small>出貨之後，相關的人要知道發生什麼事</small></h3><div class="flow">
+<section class="box" style="flex-grow:.8" id="m-ship" data-toc="出貨" data-lv="2"><div class="bh"><h3>出貨</h3><span class="st next">還沒開始</span></div><p class="bd">從 TT 讀實際出貨，對照分配的數量。這一段手稿上還是問號。</p></section>
+<i class="ar"></i>
+<section class="box" id="m-notify" data-toc="系統通知" data-lv="2"><div class="bh"><h3>系統通知</h3><span class="st next">還沒開始</span></div><p class="bd">系統主動說明「會發生什麼」，不用等人來問。現在的提醒只在 App 首頁和待辦，還不會推到 Teams。</p></section>
+<div style="flex:0 0 150px"></div>
+<section class="box" style="flex-grow:1.7" id="m-agent" data-toc="配料 Agent 的組成" data-lv="2"><div class="bh"><h3>配料 Agent 的組成</h3><span class="st next">還沒開始</span></div><div class="chips"><b>Role 角色</b><b>Context 前後文</b><b>Data 資料</b><b>API 接 TT</b></div><p class="bd">整條流程共用。知道是誰在用、做到哪一步、有哪些資料，再透過 API 讀寫 TT。權限和寫入仍由程式把關，不交給模型。</p><div class="tags"><button class="tag" data-go="adr-31">ADR-31</button></div></section>
+</div></div>
+
+<div class="band"><h3>接著要確認<small>確認後再排進時程、寫成 ADR</small></h3><div class="g2" style="gap:60px">
+<section class="box" id="m-ask" data-toc="要確認的事" data-lv="2"><div class="bh"><h3>要問清楚的事</h3><span class="st wait">待確認</span></div><ol><li>產地由誰決定：客戶表單就寫好、客服選，還是系統依料號帶出？</li><li>外購沒有產銷單，12 週的數量從哪裡來？</li><li>Outlook 用哪個信箱？工廠的檔案有加密，收到信後誰解密？</li><li>備置是每次分配都做，還是出貨前才做？改了分配要不要跟著改？</li><li>出貨後通知誰：客服、業務，還是客戶？哪些情況要通知？</li></ol></section>
+<section class="box" id="m-read" data-toc="手稿的解讀" data-lv="2"><div class="bh"><h3>手稿沒寫明，先這樣解讀</h3><span class="st wait">請與會的人核對</span></div><ol><li>兩個 100K：向工廠要的量，和工廠回覆的量，要能互相對照。</li><li>一格分成三塊：同一週的貨拆成三個來源。</li><li>hooks：收到工廠回信就自動開始處理。</li><li>左下角的客服與 ITG：客服各看各的，ITG 看總表。</li><li>Role、Context、Data、API：配料 Agent 的四個組成。</li></ol></section>
+</div></div>
+</section>
+
 <!-- ===== 文件現況：數字由 文件規劃/build.py --arch 寫進下面的 JSON，不要手改 ===== -->
 <section class="zone" id="z-docs" data-toc="文件與知識庫現況" data-lv="1">
 <div class="ov"><h2>文件與知識庫現況</h2><p id="ds-ov"></p></div>
@@ -746,7 +814,7 @@ bx('b-ds-docs','現在有哪些文件','依類別算，只算已經入庫、AI �
 <dl><dt>決定</dt><dd>客服確認工廠回覆、分貨、出貨；業務只看自己的客戶、要調整就留言。不另開分頁（Teams 分頁寫在 manifest、每人一樣），從各角色首頁進入；新增客服角色。工廠交期先用規則讀，讀不出的才請本機模型照原句抄，客服照樣確認。催工廠的信不會寄出。</dd>
 <dt>假設</dt><dd>週別用 ISO 週、只收分貨表有管的料號、每家工廠只有最新一份回覆能確認（待客服確認）。</dd>
 <dt>影響</dt><dd>A1–A8 在 <code>allocation-stage1</code> 分支（未 push）；Teams 推播等 App 上架。</dd></dl>
-<footer>相關<div class="tags"><button class="tag" data-go="c-alloc">配料畫面</button><button class="tag" data-go="c-allocb">配料行為</button><button class="tag" data-go="c-files">上傳檔</button></div></footer></article>
+<footer>相關<div class="tags"><button class="tag" data-go="c-alloc">配料畫面</button><button class="tag" data-go="c-allocb">配料行為</button><button class="tag" data-go="c-files">上傳檔</button><button class="tag" data-go="z-mtg">12/23 流程討論</button></div></footer></article>
 
 <div class="grp"><h3>開發方法</h3><span>ADR-29～30</span></div>
 
@@ -800,8 +868,8 @@ function frame(){
   if(raf){cancelAnimationFrame(raf);raf=0}
   W.style.transform=`translate(${x}px,${y}px) scale(${s})`;
   if(!W.classList.contains('moving'))W.classList.add('moving');
-  const cls=(s<T1?'lo':'')+(s>=T2?'m':'')+(s>=T3?'d':'');
-  if(cls!==clsSet){clsSet=cls;W.classList.toggle('lo',s<T1);W.classList.toggle('m',s>=T2);W.classList.toggle('d',s>=T3)}
+  const cls=(s<T1?'lo':'')+(s<0.11?'2':'')+(s>=T2?'m':'')+(s>=T3?'d':'');
+  if(cls!==clsSet){clsSet=cls;W.classList.toggle('lo2',s<0.11);W.classList.toggle('lo',s<T1);W.classList.toggle('m',s>=T2);W.classList.toggle('d',s>=T3)}
   const z=Math.round(s*100)+'%';if(z!==zlSet){zlSet=z;zl.textContent=z}
   const L=level();if(L!==Lset){Lset=L;$$('.tools [data-lv]').forEach(b=>b.classList.toggle('on',+b.dataset.lv===L))}
   let g=40*s;if(!(g>0)||!isFinite(g))g=40;while(g<18)g*=2;while(g>72)g/=2;
